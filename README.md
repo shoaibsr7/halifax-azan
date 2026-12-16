@@ -21,7 +21,7 @@ Self-hosted azan on Alexa/Echo devices at the five daily prayer times. It uses n
 └──────────────────┘                                                   ▼
                                       ┌───────────────────────────┐  AudioPlayer.Play
                                       │ AzanSkillFunction         ├──────────► CloudFront (HTTPS) ─► private S3
-                                      │ (custom skill)            │            azan.mp3 / fajr.mp3
+                                      │ (custom skill)            │            fajr.mp3 / azan1+2.mp3
                                       └───────────────────────────┘
 ```
 

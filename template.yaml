@@ -253,7 +253,8 @@ Resources:
       Environment:
         Variables:
           AUDIO_BASE_URL: !Sub "https://${AudioDistribution.DomainName}"
-          AZAN_FILE: azan.mp3
+          AZAN_FILES: azan1.mp3,azan2.mp3
+          AZAN_TIMEZONE: !Ref TimeZone
           FAJR_FILE: fajr.mp3
           SKILL_ID: !Ref CustomSkillId
       Policies:

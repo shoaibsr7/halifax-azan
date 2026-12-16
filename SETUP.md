@@ -78,12 +78,13 @@ scripts/dry_run.sh --date 2027-03-14    # the day DST starts
 Follow [audio/README.md](audio/README.md). In short:
 
 ```bash
-scripts/convert_audio.sh ~/path/to/your-azan-recording.m4a azan
-scripts/convert_audio.sh ~/path/to/your-fajr-recording.m4a fajr
+scripts/convert_audio.sh ~/path/to/fajr-adhan.m4a fajr     # Fajr only
+scripts/convert_audio.sh ~/path/to/adhan-a.m4a azan1        # rotated for the other four
+scripts/convert_audio.sh ~/path/to/adhan-b.m4a azan2
 scripts/upload_audio.sh
 ```
 
-The last lines of the upload output should show `HTTPS check ... -> 200` for both files.
+The last lines of the upload output should show `HTTPS check ... -> 200` for all three files.
 
 ## ☐ 6. Create a Login with Amazon (LWA) security profile *(console steps)*
 
@@ -167,7 +168,7 @@ For each Echo:
 
 To copy a routine for the next Echo, open it, tap **⋮**, then **Duplicate**, then change the name and the **From** device.
 
-One routine plays the right file for every prayer. The trigger records which prayer fired, so at Fajr the skill plays `fajr.mp3`, and at the other four it plays `azan.mp3`.
+One routine plays the right file for every prayer. The trigger records which prayer fired, so at Fajr the skill plays `fajr.mp3`, and at the other four it alternates between `azan1.mp3` and `azan2.mp3`.
 
 ## ☐ 12. Test
 

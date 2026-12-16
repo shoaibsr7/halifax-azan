@@ -5,7 +5,10 @@ Which recording to play is decided in this order:
   2. a "prayer" session attribute
   3. the prayer the trigger Lambda fired in the last 15 minutes (so a single
      routine, "ask halifax azan to play azan", plays fajr.mp3 at Fajr)
-  4. otherwise the regular azan
+  4. otherwise a regular azan
+
+Fajr plays fajr.mp3; the other four prayers rotate through AZAN_FILES
+(azan1.mp3, azan2.mp3 by default).
 """
 from __future__ import annotations
 
@@ -13,6 +16,8 @@ import json
 import logging
 import os
 import time
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from .config import PRAYERS
 
@@ -63,10 +68,28 @@ def choose_prayer(event: dict, store=None, now: float | None = None) -> str | No
     return None
 
 
-def audio_url(prayer: str | None) -> str:
-    base = os.environ["AUDIO_BASE_URL"].rstrip("/")
-    filename = os.environ.get("FAJR_FILE", "fajr.mp3") if prayer == "Fajr" else os.environ.get("AZAN_FILE", "azan.mp3")
-    return f"{base}/{filename}"
+def regular_files() -> list[str]:
+    files = [f.strip() for f in os.environ.get("AZAN_FILES", os.environ.get("AZAN_FILE", "azan.mp3")).split(",")]
+    return [f for f in files if f] or ["azan.mp3"]
+
+
+def choose_file(prayer: str | None, day: date | None = None) -> str:
+    """fajr.mp3 for Fajr; otherwise rotate through AZAN_FILES.
+
+    The index is (day + prayer position) so consecutive prayers alternate and the
+    pattern shifts each day: with two recordings, each one gets every prayer
+    slot equally often.
+    """
+    if prayer == "Fajr":
+        return os.environ.get("FAJR_FILE", "fajr.mp3")
+    files = regular_files()
+    day = day or datetime.now(ZoneInfo(os.environ.get("AZAN_TIMEZONE", "America/Halifax"))).date()
+    position = PRAYERS.index(prayer) if prayer in PRAYERS else 0
+    return files[(day.toordinal() + position) % len(files)]
+
+
+def audio_url(filename: str) -> str:
+    return f"{os.environ['AUDIO_BASE_URL'].rstrip('/')}/{filename}"
 
 
 def _response(directives: list | None = None, speech: str | None = None, end_session: bool | None = True) -> dict:
@@ -80,13 +103,14 @@ def _response(directives: list | None = None, speech: str | None = None, end_ses
     return {"version": "1.0", "response": response}
 
 
-def play(prayer: str | None, offset_ms: int = 0) -> dict:
-    token = f"azan:{(prayer or 'azan').lower()}:{int(time.time())}"
+def play(prayer: str | None, offset_ms: int = 0, filename: str | None = None) -> dict:
+    filename = filename or choose_file(prayer)
+    token = f"azan:{(prayer or 'azan').lower()}:{filename}:{int(time.time())}"
     return _response([{
         "type": "AudioPlayer.Play",
         "playBehavior": "REPLACE_ALL",
         "audioItem": {
-            "stream": {"url": audio_url(prayer), "token": token, "offsetInMilliseconds": offset_ms},
+            "stream": {"url": audio_url(filename), "token": token, "offsetInMilliseconds": offset_ms},
             "metadata": {"title": f"{prayer} azan" if prayer else "Azan", "subtitle": "Halifax Azan"},
         },
     }])
@@ -96,9 +120,12 @@ def stop() -> dict:
     return _response([{"type": "AudioPlayer.Stop"}])
 
 
-def _prayer_from_token(token: str | None) -> str | None:
+def _from_token(token: str | None) -> tuple[str | None, str | None]:
+    """Token format: azan:<prayer>:<file>:<timestamp> -> (prayer, file)."""
     parts = (token or "").split(":")
-    return normalise_prayer(parts[1]) if len(parts) >= 2 else None
+    prayer = normalise_prayer(parts[1]) if len(parts) >= 2 else None
+    filename = parts[2] if len(parts) >= 4 and parts[2].endswith(".mp3") else None
+    return prayer, filename
 
 
 def route(event: dict, store=None) -> dict:
@@ -119,9 +146,11 @@ def route(event: dict, store=None) -> dict:
 
     if rtype == "IntentRequest":
         if intent == "AMAZON.ResumeIntent":
-            return play(_prayer_from_token(player.get("token")), int(player.get("offsetInMilliseconds") or 0))
+            prayer, filename = _from_token(player.get("token"))
+            return play(prayer, int(player.get("offsetInMilliseconds") or 0), filename)
         if intent == "AMAZON.StartOverIntent":
-            return play(_prayer_from_token(player.get("token")))
+            prayer, filename = _from_token(player.get("token"))
+            return play(prayer, 0, filename)
         if intent in ("AMAZON.PauseIntent", "AMAZON.StopIntent", "AMAZON.CancelIntent"):
             return stop()
         if intent == "AMAZON.HelpIntent":

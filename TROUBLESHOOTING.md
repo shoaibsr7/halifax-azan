@@ -58,7 +58,7 @@ Work through these in order:
    - *"I'm not sure"* or *"halifax azan isn't available"* means the custom skill isn't enabled for testing. Open the developer console, then **Halifax Azan**, then **Test**, and set testing to **Development**. You can also re-run `deploy_skills.py`.
    - It responds but stays silent: carry on below.
 2. **Check the audio URL in a browser:** `scripts/upload_audio.sh` prints them, and each should download or play (HTTP 200).
-   - A **403** means the files weren't uploaded or the name is wrong. They must be exactly `azan.mp3` and `fajr.mp3`.
+   - A **403** means the files weren't uploaded or the name is wrong. They must be exactly `fajr.mp3`, `azan1.mp3` and `azan2.mp3`.
    - HTTPS is required. The CloudFront URL already uses it.
 3. **Format.** Re-encode with `scripts/convert_audio.sh`, which makes mono, 24 kHz, 48 kbps MP3s, and upload again. Some VBR files, files with huge embedded artwork, and some odd encodings won't play.
 4. `sam logs -n AzanSkillFunction` shows `Playback failed: …`. The error type tells you the cause:

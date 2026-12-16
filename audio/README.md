@@ -4,8 +4,11 @@ Put **your own** recordings here. This project never downloads azan audio from t
 
 | File | Played for |
 |---|---|
-| `azan.mp3` | Dhuhr, Asr, Maghrib, Isha (and manual "play azan") |
-| `fajr.mp3` | Fajr |
+| `fajr.mp3` | Fajr only (the Fajr adhan, with *as-salatu khayrun min an-nawm*) |
+| `azan1.mp3` | Dhuhr, Asr, Maghrib, Isha: rotated with azan2 |
+| `azan2.mp3` | Dhuhr, Asr, Maghrib, Isha: rotated with azan1 |
+
+**How the rotation works.** Consecutive prayers alternate between the two recordings, and the pattern shifts by one each day. Over time, each recording plays at every prayer equally often. You can use more than two: name them azan3.mp3 and so on, list them in `AZAN_FILES` in template.yaml, and add them to `FILES` in scripts/upload_audio.sh.
 
 MP3s are git-ignored, so they're never committed.
 
@@ -14,14 +17,15 @@ MP3s are git-ignored, so they're never committed.
 Run the helper script on any input format (m4a, wav, mp3, mp4…):
 
 ```bash
-scripts/convert_audio.sh ~/path/to/my-azan.m4a azan
-scripts/convert_audio.sh ~/path/to/my-fajr.wav fajr
+scripts/convert_audio.sh ~/path/to/fajr-adhan.m4a fajr
+scripts/convert_audio.sh ~/path/to/adhan-a.m4a azan1
+scripts/convert_audio.sh ~/path/to/adhan-b.m4a azan2
 ```
 
 Or run ffmpeg yourself:
 
 ```bash
-ffmpeg -i input.m4a -vn -ac 1 -ar 24000 -codec:a libmp3lame -b:a 48k -map_metadata -1 audio/azan.mp3
+ffmpeg -i input.m4a -vn -ac 1 -ar 24000 -codec:a libmp3lame -b:a 48k -map_metadata -1 audio/azan1.mp3
 ```
 
 - `-ac 1`: mono
@@ -39,7 +43,7 @@ scripts/upload_audio.sh
 
 The script:
 - checks each file's format;
-- uploads both files to the stack's private bucket;
+- uploads all three files to the stack's private bucket;
 - clears the CloudFront cache;
 - prints the HTTPS URLs and checks they return `200`.
 

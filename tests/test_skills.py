@@ -8,6 +8,7 @@ from azan import skill, smarthome, tokens
 from azan.store import StateStore
 
 CREDS = tokens.ClientCredentials("cid", "csecret")
+REGULAR = ("https://d123.cloudfront.net/azan1.mp3", "https://d123.cloudfront.net/azan2.mp3")
 
 
 def directive(namespace, name, payload=None, endpoint=None):
@@ -86,6 +87,7 @@ def test_redaction_hides_grant_code_and_tokens():
 @pytest.fixture
 def audio_env(monkeypatch):
     monkeypatch.setenv("AUDIO_BASE_URL", "https://d123.cloudfront.net")
+    monkeypatch.setenv("AZAN_FILES", "azan1.mp3,azan2.mp3")
     monkeypatch.delenv("SKILL_ID", raising=False)
 
 
@@ -115,7 +117,7 @@ def test_slot_synonym_and_entity_resolution(audio_env, fake_store):
     assert played_url(skill.route(req, store=fake_store())).endswith("/fajr.mp3")
     req["request"]["intent"]["slots"]["prayer"]["resolutions"] = {"resolutionsPerAuthority": [
         {"status": {"code": "ER_SUCCESS_MATCH"}, "values": [{"value": {"name": "Maghrib"}}]}]}
-    assert played_url(skill.route(req, store=fake_store())).endswith("/azan.mp3")
+    assert played_url(skill.route(req, store=fake_store())) in REGULAR
 
 
 def test_session_attribute_is_used(audio_env, fake_store):
@@ -130,18 +132,18 @@ def test_recent_fajr_trigger_selects_fajr_audio(audio_env, fake_store):
 
 def test_stale_trigger_falls_back_to_regular_azan(audio_env, fake_store):
     store = fake_store(last={"prayer": "Fajr", "at": int(time.time()) - 3600})
-    assert played_url(skill.route(intent_request("PlayAzanIntent"), store=store)).endswith("/azan.mp3")
+    assert played_url(skill.route(intent_request("PlayAzanIntent"), store=store)) in REGULAR
 
 
 def test_other_prayers_play_regular_azan(audio_env, fake_store):
     store = fake_store(last={"prayer": "Isha", "at": int(time.time())})
-    assert played_url(skill.route(intent_request("PlayAzanIntent"), store=store)).endswith("/azan.mp3")
+    assert played_url(skill.route(intent_request("PlayAzanIntent"), store=store)) in REGULAR
 
 
 def test_launch_request_plays(audio_env, fake_store):
     req = intent_request("x")
     req["request"] = {"type": "LaunchRequest"}
-    assert played_url(skill.route(req, store=fake_store())).endswith("/azan.mp3")
+    assert played_url(skill.route(req, store=fake_store())) in REGULAR
 
 
 @pytest.mark.parametrize("name", ["AMAZON.PauseIntent", "AMAZON.StopIntent", "AMAZON.CancelIntent"])
@@ -152,7 +154,7 @@ def test_pause_stop_cancel_stop_audio(audio_env, fake_store, name):
 
 def test_resume_continues_from_offset(audio_env, fake_store):
     req = intent_request("AMAZON.ResumeIntent")
-    req["context"]["AudioPlayer"] = {"token": "azan:fajr:123", "offsetInMilliseconds": 4200}
+    req["context"]["AudioPlayer"] = {"token": "azan:fajr:fajr.mp3:123", "offsetInMilliseconds": 4200}
     resp = skill.route(req, store=fake_store())
     stream = resp["response"]["directives"][0]["audioItem"]["stream"]
     assert stream["url"].endswith("/fajr.mp3") and stream["offsetInMilliseconds"] == 4200
@@ -178,7 +180,7 @@ def test_state_lookup_failure_still_plays(audio_env):
         def last_trigger(self):
             raise RuntimeError("dynamodb down")
 
-    assert played_url(skill.route(intent_request("PlayAzanIntent"), store=Broken())).endswith("/azan.mp3")
+    assert played_url(skill.route(intent_request("PlayAzanIntent"), store=Broken())) in REGULAR
 
 
 # ------------------------------------------------------------------ DynamoDB store (stubbed)
@@ -196,3 +198,36 @@ def test_store_put_and_get_tokens_with_stubbed_dynamodb():
         store.put_tokens("A", "R", 3600, now=1_000_000)
         got = store.get_tokens()
     assert got["expires_at"] == 1003600 and isinstance(got["expires_at"], int)
+
+
+# ------------------------------------------------------------------ rotation
+from datetime import date, timedelta
+
+
+def test_rotation_alternates_between_consecutive_prayers(audio_env):
+    day = date(2026, 12, 16)
+    files = [skill.choose_file(p, day) for p in ("Dhuhr", "Asr", "Maghrib", "Isha")]
+    assert set(files) == {"azan1.mp3", "azan2.mp3"}
+    assert files[0] != files[1] and files[1] != files[2] and files[2] != files[3]
+
+
+def test_rotation_shifts_each_day_so_both_get_every_slot(audio_env):
+    d = date(2026, 12, 16)
+    assert skill.choose_file("Dhuhr", d) != skill.choose_file("Dhuhr", d + timedelta(days=1))
+
+
+def test_fajr_never_rotates(audio_env):
+    for n in range(10):
+        assert skill.choose_file("Fajr", date(2026, 12, 1) + timedelta(days=n)) == "fajr.mp3"
+
+
+def test_single_regular_file_still_works(audio_env, monkeypatch):
+    monkeypatch.setenv("AZAN_FILES", "azan.mp3")
+    assert skill.choose_file("Asr", date(2026, 12, 16)) == "azan.mp3"
+
+
+def test_resume_keeps_the_same_rotated_file(audio_env, fake_store):
+    req = intent_request("AMAZON.ResumeIntent")
+    req["context"]["AudioPlayer"] = {"token": "azan:asr:azan2.mp3:123", "offsetInMilliseconds": 900}
+    stream = skill.route(req, store=fake_store())["response"]["directives"][0]["audioItem"]["stream"]
+    assert stream["url"].endswith("/azan2.mp3") and stream["offsetInMilliseconds"] == 900

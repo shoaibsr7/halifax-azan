@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upload audio/azan.mp3 and audio/fajr.mp3 to the private S3 bucket, then refresh
+# Upload audio/fajr.mp3, audio/azan1.mp3 and audio/azan2.mp3 to the private S3 bucket, then refresh
 # the CloudFront cache so Alexa gets the new files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -8,7 +8,8 @@ out() { aws cloudformation describe-stacks --region $REGION --stack-name halifax
           --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
 BUCKET=$(out AudioBucketName); DIST=$(out AudioDistributionId); BASE=$(out AudioBaseUrl)
 
-for f in azan fajr; do
+FILES=(fajr azan1 azan2)
+for f in "${FILES[@]}"; do
   file="audio/$f.mp3"
   [[ -f "$file" ]] || { echo "Missing $file (see audio/README.md)" >&2; exit 1; }
   if command -v ffprobe >/dev/null; then
@@ -20,12 +21,11 @@ for f in azan fajr; do
     --content-type audio/mpeg --cache-control "public, max-age=86400" --only-show-errors
 done
 
-aws cloudfront create-invalidation --distribution-id "$DIST" --paths /azan.mp3 /fajr.mp3 \
+aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" \
   --query 'Invalidation.Id' --output text >/dev/null
 echo "Uploaded. Alexa will stream:"
-echo "  $BASE/azan.mp3"
-echo "  $BASE/fajr.mp3"
-for f in azan fajr; do
+for f in "${FILES[@]}"; do echo "  $BASE/$f.mp3"; done
+for f in "${FILES[@]}"; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -I "$BASE/$f.mp3")
   echo "  HTTPS check $f.mp3 -> $code"
 done
