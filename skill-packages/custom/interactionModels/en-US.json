@@ -1,0 +1,157 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "halifax azan",
+      "intents": [
+        {
+          "name": "PlayAzanIntent",
+          "slots": [
+            {
+              "name": "prayer",
+              "type": "PRAYER"
+            }
+          ],
+          "samples": [
+            "play azan",
+            "play the azan",
+            "play adhan",
+            "play the adhan",
+            "play athan",
+            "start azan",
+            "call the azan",
+            "play {prayer} azan",
+            "play the {prayer} azan",
+            "play azan for {prayer}",
+            "play the azan for {prayer}",
+            "play {prayer} adhan",
+            "play {prayer}",
+            "{prayer} azan"
+          ]
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.PauseIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.ResumeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StartOverIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.LoopOnIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.LoopOffIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.ShuffleOnIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.ShuffleOffIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NextIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.PreviousIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.RepeatIntent",
+          "samples": []
+        }
+      ],
+      "types": [
+        {
+          "name": "PRAYER",
+          "values": [
+            {
+              "name": {
+                "value": "Fajr",
+                "synonyms": [
+                  "fajer",
+                  "fajar",
+                  "fudger",
+                  "subh",
+                  "morning",
+                  "dawn"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "Dhuhr",
+                "synonyms": [
+                  "zuhr",
+                  "zohr",
+                  "duhr",
+                  "thuhr",
+                  "noon",
+                  "midday"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "Asr",
+                "synonyms": [
+                  "asar",
+                  "aser",
+                  "afternoon"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "Maghrib",
+                "synonyms": [
+                  "magrib",
+                  "maghreb",
+                  "sunset"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "Isha",
+                "synonyms": [
+                  "esha",
+                  "ishaa",
+                  "night"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

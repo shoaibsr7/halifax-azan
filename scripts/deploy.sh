@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Build and deploy the SAM stack to us-east-1.
+# Skill IDs are read from .skills.json (written by deploy_skills.py) so a plain
+# redeploy never loosens the Lambda permissions.
+# Optional overrides via environment variables:
+#   AZAN_CITY, AZAN_COUNTRY, AZAN_METHOD, AZAN_SCHOOL, AZAN_TUNE, BUDGET_EMAIL
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+overrides=()
+if [[ -f .skills.json ]]; then
+  sh_id=$(python3 -c 'import json;print(json.load(open(".skills.json")).get("smarthomeSkillId",""))')
+  cu_id=$(python3 -c 'import json;print(json.load(open(".skills.json")).get("customSkillId",""))')
+  [[ -n "$sh_id" ]] && overrides+=("SmartHomeSkillId=$sh_id")
+  [[ -n "$cu_id" ]] && overrides+=("CustomSkillId=$cu_id")
+fi
+[[ -n "${AZAN_CITY:-}" ]]    && overrides+=("City=$AZAN_CITY")
+[[ -n "${AZAN_COUNTRY:-}" ]] && overrides+=("Country=$AZAN_COUNTRY")
+[[ -n "${AZAN_METHOD:-}" ]]  && overrides+=("CalculationMethod=$AZAN_METHOD")
+[[ -n "${AZAN_SCHOOL:-}" ]]  && overrides+=("AsrSchool=$AZAN_SCHOOL")
+[[ -n "${AZAN_TUNE:-}" ]]    && overrides+=("TuneOffsets=$AZAN_TUNE")
+[[ -n "${BUDGET_EMAIL:-}" ]] && overrides+=("BudgetEmail=$BUDGET_EMAIL")
+
+export SAM_CLI_TELEMETRY=0
+sam validate --lint --region us-east-1
+sam build
+if ((${#overrides[@]})); then
+  sam deploy --region us-east-1 --parameter-overrides "${overrides[@]}"
+else
+  sam deploy --region us-east-1
+fi

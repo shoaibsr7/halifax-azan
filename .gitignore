@@ -1,0 +1,21 @@
+# Secrets and local state — never commit
+.env
+.env.*
+*.pem
+*.key
+.skills.json
+.ask/
+ask-states.json
+
+# Your recordings (copyright / personal)
+audio/*.mp3
+audio/*.m4a
+audio/*.wav
+
+# Build / tooling
+.aws-sam/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

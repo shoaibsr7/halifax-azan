@@ -1,0 +1,61 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-CA": {
+          "name": "Halifax Azan",
+          "summary": "Plays the azan.",
+          "description": "Private skill. Plays your own azan recording (a separate one for Fajr). Used by an Alexa routine at prayer times.",
+          "examplePhrases": [
+            "Alexa, ask halifax azan to play azan",
+            "Alexa, ask halifax azan to play fajr azan"
+          ],
+          "keywords": [
+            "azan",
+            "adhan"
+          ]
+        },
+        "en-US": {
+          "name": "Halifax Azan",
+          "summary": "Plays the azan.",
+          "description": "Private skill. Plays your own azan recording (a separate one for Fajr). Used by an Alexa routine at prayer times.",
+          "examplePhrases": [
+            "Alexa, ask halifax azan to play azan",
+            "Alexa, ask halifax azan to play fajr azan"
+          ],
+          "keywords": [
+            "azan",
+            "adhan"
+          ]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": [
+        "CA",
+        "US"
+      ],
+      "testingInstructions": "Private skill for personal use.",
+      "category": "RELIGION_AND_SPIRITUALITY"
+    },
+    "apis": {
+      "custom": {
+        "endpoint": {
+          "uri": "${AzanSkillFunctionArn}"
+        },
+        "interfaces": [
+          {
+            "type": "AUDIO_PLAYER"
+          }
+        ]
+      }
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false
+    }
+  }
+}

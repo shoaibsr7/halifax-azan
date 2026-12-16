@@ -1,0 +1,64 @@
+"""Prayer-time target: flip the virtual contact sensor to DETECTED, then reset it.
+
+Invoked by the one-time EventBridge schedules (input: {"prayer": "Fajr", ...})
+and by scripts/test_now.py.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import time
+
+from . import alexa_events, tokens
+from .config import PRAYERS
+from .store import StateStore
+
+log = logging.getLogger()
+log.setLevel(logging.INFO)
+
+
+def _send_with_retry(store, state: str, url: str, token_getter, post) -> None:
+    token = token_getter(store)
+    body = alexa_events.change_report(token, state)
+    try:
+        alexa_events.send_event(body, token, url=url, post=post)
+    except alexa_events.EventGatewayError as err:
+        if err.status == 401:
+            # Token revoked or expired early: refresh once and retry.
+            token = token_getter(store, force_refresh=True)
+            alexa_events.send_event(alexa_events.change_report(token, state), token, url=url, post=post)
+        elif err.status == 403 and "SKILL_DISABLED" in err.body:
+            store.delete_tokens()
+            raise tokens.NotLinkedError("The smart home skill was disabled in the Alexa app; re-enable and link it.") from err
+        else:
+            raise
+
+
+def run(event: dict, store=None, token_getter=None, post=alexa_events._default_post, sleep=time.sleep) -> dict:
+    prayer = str(event.get("prayer") or "Dhuhr").capitalize()
+    if prayer not in PRAYERS:
+        prayer = "Dhuhr"
+    store = store or StateStore()
+    token_getter = token_getter or tokens.get_access_token
+    url = os.environ.get("EVENT_GATEWAY_URL", alexa_events.DEFAULT_EVENT_GATEWAY)
+    delay = int(event.get("reset_after_seconds", os.environ.get("RESET_DELAY_SECONDS", 30)))
+
+    # Record first, so the custom skill knows which audio to play when the routine fires.
+    store.record_trigger(prayer)
+
+    _send_with_retry(store, alexa_events.DETECTED, url, token_getter, post)
+    store.set_sensor_state(alexa_events.DETECTED)
+    log.info("Sent DETECTED for %s", prayer)
+
+    sleep(delay)
+
+    _send_with_retry(store, alexa_events.NOT_DETECTED, url, token_getter, post)
+    store.set_sensor_state(alexa_events.NOT_DETECTED)
+    log.info("Sent NOT_DETECTED after %ss", delay)
+    return {"prayer": prayer, "reset_after_seconds": delay, "test": bool(event.get("test"))}
+
+
+def handler(event, context):
+    log.info("Trigger event: %s", json.dumps(event))
+    return run(event if isinstance(event, dict) else {})

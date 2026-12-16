@@ -1,0 +1,58 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-CA": {
+          "name": "Halifax Azan Trigger",
+          "summary": "Virtual sensor that fires at the five daily prayer times.",
+          "description": "Private skill. Exposes one virtual contact sensor, Azan Trigger, that turns on at each prayer time so an Alexa routine can play the azan.",
+          "examplePhrases": [],
+          "keywords": [
+            "azan",
+            "adhan",
+            "prayer"
+          ]
+        },
+        "en-US": {
+          "name": "Halifax Azan Trigger",
+          "summary": "Virtual sensor that fires at the five daily prayer times.",
+          "description": "Private skill. Exposes one virtual contact sensor, Azan Trigger, that turns on at each prayer time so an Alexa routine can play the azan.",
+          "examplePhrases": [],
+          "keywords": [
+            "azan",
+            "adhan",
+            "prayer"
+          ]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": [
+        "CA",
+        "US"
+      ],
+      "testingInstructions": "Private skill for personal use.",
+      "category": "SMART_HOME"
+    },
+    "apis": {
+      "smartHome": {
+        "endpoint": {
+          "uri": "${SmartHomeFunctionArn}"
+        },
+        "protocolVersion": "3"
+      }
+    },
+    "permissions": [
+      {
+        "name": "alexa::async_event:write"
+      }
+    ],
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false
+    }
+  }
+}

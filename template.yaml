@@ -1,0 +1,316 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Halifax Azan - plays the azan on Echo devices at the five daily prayer times.
+  Deploy in us-east-1 (required for North American Alexa smart home skills).
+
+Parameters:
+  City:
+    Type: String
+    Default: Halifax
+  Country:
+    Type: String
+    Default: Canada
+  CalculationMethod:
+    Type: Number
+    Default: 2
+    Description: Aladhan method id. 2 = ISNA (matches Ummah Masjid Halifax).
+  AsrSchool:
+    Type: Number
+    Default: 0
+    AllowedValues: [0, 1]
+    Description: 0 = Shafi'i/standard, 1 = Hanafi.
+  TuneOffsets:
+    Type: String
+    Default: ""
+    Description: Optional Aladhan "tune" minute offsets (Imsak,Fajr,Sunrise,Dhuhr,Asr,Maghrib,Sunset,Isha,Midnight).
+  TimeZone:
+    Type: String
+    Default: America/Halifax
+  ResetDelaySeconds:
+    Type: Number
+    Default: 30
+    MinValue: 5
+    MaxValue: 60
+  SmartHomeSkillId:
+    Type: String
+    Default: ""
+    Description: Filled in by scripts/deploy_skills.py once the skill exists. Restricts who may invoke the Lambda.
+  CustomSkillId:
+    Type: String
+    Default: ""
+    Description: Filled in by scripts/deploy_skills.py once the skill exists.
+  SsmPrefix:
+    Type: String
+    Default: /halifax-azan
+  BudgetEmail:
+    Type: String
+    Default: ""
+    Description: Optional. If set, creates a $1/month AWS Budget that emails this address.
+
+Conditions:
+  HasSmartHomeSkillId: !Not [!Equals [!Ref SmartHomeSkillId, ""]]
+  HasCustomSkillId: !Not [!Equals [!Ref CustomSkillId, ""]]
+  HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: src/
+    MemorySize: 128
+    Timeout: 15
+    Environment:
+      Variables:
+        STATE_TABLE: !Ref StateTable
+        SSM_PREFIX: !Ref SsmPrefix
+
+Resources:
+  # ---------------------------------------------------------------- state
+  StateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      # Provisioned 1/1 stays inside the permanent DynamoDB free tier (25 RCU/WCU).
+      ProvisionedThroughput: { ReadCapacityUnits: 1, WriteCapacityUnits: 1 }
+      SSESpecification: { SSEEnabled: true }
+
+  # ---------------------------------------------------------------- audio hosting
+  AudioBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  AudioOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-audio-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  AudioDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Halifax Azan audio
+        Enabled: true
+        HttpVersion: http2
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: audio-s3
+            DomainName: !GetAtt AudioBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt AudioOriginAccessControl.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+        DefaultCacheBehavior:
+          TargetOriginId: audio-s3
+          ViewerProtocolPolicy: https-only
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: false
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+
+  AudioBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AudioBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${AudioBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${AudioDistribution}"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt AudioBucket.Arn, !Sub "${AudioBucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: "false" } }
+
+  # ---------------------------------------------------------------- scheduling
+  ScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub "${AWS::StackName}"
+
+  SchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { aws:SourceAccount: !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: invoke-trigger
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: [!GetAtt TriggerFunction.Arn, !Sub "${TriggerFunction.Arn}:*"]
+
+  SchedulerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Daily at 00:05 local - fetch prayer times and create 5 one-time schedules
+      Handler: azan.scheduler.handler
+      Timeout: 60
+      Environment:
+        Variables:
+          AZAN_CITY: !Ref City
+          AZAN_COUNTRY: !Ref Country
+          AZAN_METHOD: !Ref CalculationMethod
+          AZAN_SCHOOL: !Ref AsrSchool
+          AZAN_TUNE: !Ref TuneOffsets
+          AZAN_TIMEZONE: !Ref TimeZone
+          TRIGGER_FUNCTION_ARN: !GetAtt TriggerFunction.Arn
+          SCHEDULER_ROLE_ARN: !GetAtt SchedulerInvokeRole.Arn
+          SCHEDULE_GROUP: !Ref ScheduleGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [scheduler:CreateSchedule, scheduler:UpdateSchedule]
+              Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${ScheduleGroup}/*"
+            - Effect: Allow
+              Action: iam:PassRole
+              Resource: !GetAtt SchedulerInvokeRole.Arn
+              Condition:
+                StringEquals: { iam:PassedToService: scheduler.amazonaws.com }
+      Events:
+        Daily:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(5 0 * * ? *)
+            ScheduleExpressionTimezone: !Ref TimeZone
+            RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 3600 }
+
+  TriggerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: At prayer time - send ContactSensor DETECTED, then NOT_DETECTED
+      Handler: azan.trigger.handler
+      Timeout: 90
+      Environment:
+        Variables:
+          RESET_DELAY_SECONDS: !Ref ResetDelaySeconds
+          EVENT_GATEWAY_URL: https://api.amazonalexa.com/v3/events
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StateTable }
+        - Statement:
+            - Effect: Allow
+              Action: ssm:GetParameters
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmPrefix}/skill/*"
+
+  SmartHomeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Alexa smart home skill - Discovery, AcceptGrant, ReportState
+      Handler: azan.smarthome.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StateTable }
+        - Statement:
+            - Effect: Allow
+              Action: ssm:GetParameters
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmPrefix}/skill/*"
+
+  SmartHomePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt SmartHomeFunction.Arn
+      Principal: alexa-connectedhome.amazon.com
+      # Without a skill ID yet (first deploy) any smart home skill could invoke it;
+      # deploy_skills.py redeploys with the ID to lock it down.
+      EventSourceToken: !If [HasSmartHomeSkillId, !Ref SmartHomeSkillId, !Ref AWS::NoValue]
+
+  AzanSkillFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Custom skill "halifax azan" - AudioPlayer playback
+      Handler: azan.skill.handler
+      Environment:
+        Variables:
+          AUDIO_BASE_URL: !Sub "https://${AudioDistribution.DomainName}"
+          AZAN_FILE: azan.mp3
+          FAJR_FILE: fajr.mp3
+          SKILL_ID: !Ref CustomSkillId
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref StateTable }
+
+  AzanSkillPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt AzanSkillFunction.Arn
+      Principal: alexa-appkit.amazon.com
+      EventSourceToken: !If [HasCustomSkillId, !Ref CustomSkillId, !Ref AWS::NoValue]
+
+  # ---------------------------------------------------------------- logs (14-day retention keeps CloudWatch free)
+  SchedulerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/${SchedulerFunction}", RetentionInDays: 14 }
+  TriggerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/${TriggerFunction}", RetentionInDays: 14 }
+  SmartHomeLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/${SmartHomeFunction}", RetentionInDays: 14 }
+  AzanSkillLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/${AzanSkillFunction}", RetentionInDays: 14 }
+
+  # ---------------------------------------------------------------- optional cost guard
+  CostBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasBudgetEmail
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-monthly"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: 1, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+Outputs:
+  SchedulerFunctionName:
+    Value: !Ref SchedulerFunction
+  TriggerFunctionName:
+    Value: !Ref TriggerFunction
+  SmartHomeFunctionArn:
+    Value: !GetAtt SmartHomeFunction.Arn
+  AzanSkillFunctionArn:
+    Value: !GetAtt AzanSkillFunction.Arn
+  AudioBucketName:
+    Value: !Ref AudioBucket
+  AudioDistributionId:
+    Value: !Ref AudioDistribution
+  AudioBaseUrl:
+    Value: !Sub "https://${AudioDistribution.DomainName}"
+  StateTableName:
+    Value: !Ref StateTable
