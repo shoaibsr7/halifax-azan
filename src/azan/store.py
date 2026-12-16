@@ -54,8 +54,9 @@ class StateStore:
         self.table.put_item(Item={"pk": f"sensor#{endpoint_id}", "state": state, "updated_at": int(now or time.time())})
 
     # last trigger -----------------------------------------------------
-    def record_trigger(self, prayer: str, now: float | None = None) -> None:
-        self.table.put_item(Item={"pk": "last_trigger", "prayer": prayer, "at": int(now or time.time())})
+    def record_trigger(self, prayer: str, now: float | None = None, test_sound: bool = False) -> None:
+        self.table.put_item(Item={"pk": "last_trigger", "prayer": prayer, "at": int(now or time.time()),
+                                  "test_sound": bool(test_sound)})
 
     def last_trigger(self) -> dict | None:
         return self._get("last_trigger")

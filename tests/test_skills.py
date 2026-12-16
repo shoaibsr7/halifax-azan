@@ -257,3 +257,20 @@ def test_fajr_streams_while_others_use_ssml(audio_env, monkeypatch, fake_store):
     assert played_url(fajr).endswith("/fajr.mp3")                       # AudioPlayer stream
     asr = skill.route(intent_request("PlayAzanIntent", "asr"), store=fake_store())["response"]
     assert asr["outputSpeech"]["type"] == "SSML" and "directives" not in asr
+
+
+# ------------------------------------------------------------------ speaker test ping
+def test_speaker_test_plays_ping_even_with_fajr_slot(audio_env, fake_store):
+    store = fake_store(last={"prayer": "Fajr", "at": int(time.time()), "test_sound": True})
+    resp = skill.route(intent_request("PlayAzanIntent", "fajr"), store=store)["response"]
+    assert resp["outputSpeech"]["ssml"] == '<speak><audio src="https://d123.cloudfront.net/test.mp3"/></speak>'
+
+
+def test_old_test_marker_is_ignored(audio_env, fake_store):
+    store = fake_store(last={"prayer": "Asr", "at": int(time.time()) - 600, "test_sound": True})
+    assert played_url(skill.route(intent_request("PlayAzanIntent"), store=store)) in REGULAR
+
+
+def test_real_trigger_is_not_a_test(audio_env, fake_store):
+    store = fake_store(last={"prayer": "Fajr", "at": int(time.time()), "test_sound": False})
+    assert played_url(skill.route(intent_request("PlayAzanIntent", "fajr"), store=store)).endswith("/fajr.mp3")

@@ -54,17 +54,39 @@ def slot_prayer(request: dict) -> str | None:
     return normalise_prayer(slot.get("value"))
 
 
-def choose_prayer(event: dict, store=None, now: float | None = None) -> str | None:
+TEST_WINDOW_SECONDS = 120
+
+
+def _safe_last_trigger(store):
+    try:
+        return (store or _default_store()).last_trigger()
+    except Exception as err:  # noqa: BLE001 - never fail playback because of state lookup
+        log.warning("Could not read last trigger: %s", err)
+        return None
+
+
+def is_speaker_test(last: dict | None, now: float | None = None) -> bool:
+    """True right after scripts/test_now.py fired a sensor in test-sound mode."""
+    now = now if now is not None else time.time()
+    return bool(last and last.get("test_sound") and now - int(last.get("at", 0)) <= TEST_WINDOW_SECONDS)
+
+
+def play_test_sound() -> dict:
+    # Short ping via SSML: works on every speaker (Echo and Sonos).
+    url = audio_url(os.environ.get("TEST_FILE", "test.mp3"))
+    return {"version": "1.0", "response": {
+        "outputSpeech": {"type": "SSML", "ssml": f'<speak><audio src="{url}"/></speak>'},
+        "shouldEndSession": True,
+    }}
+
+
+def choose_prayer(event: dict, store=None, now: float | None = None, last: dict | None = None) -> str | None:
     request = event.get("request", {})
     prayer = slot_prayer(request) or normalise_prayer((event.get("session") or {}).get("attributes", {}).get("prayer"))
     if prayer:
         return prayer
-    try:
-        store = store or _default_store()
-        last = store.last_trigger()
-    except Exception as err:  # noqa: BLE001 - never fail playback because of state lookup
-        log.warning("Could not read last trigger: %s", err)
-        last = None
+    if last is None:
+        last = _safe_last_trigger(store)
     now = now if now is not None else time.time()
     if last and now - int(last.get("at", 0)) <= RECENT_TRIGGER_SECONDS:
         return normalise_prayer(last.get("prayer"))
@@ -176,7 +198,10 @@ def route(event: dict, store=None) -> dict:
 
     if rtype == "LaunchRequest" or (rtype == "IntentRequest" and intent == "PlayAzanIntent") \
             or rtype == "PlaybackController.PlayCommandIssued":
-        return play(choose_prayer(event, store))
+        last = _safe_last_trigger(store)
+        if is_speaker_test(last):
+            return play_test_sound()
+        return play(choose_prayer(event, store, last=last))
 
     if rtype == "IntentRequest":
         if intent == "AMAZON.ResumeIntent":

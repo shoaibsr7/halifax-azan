@@ -181,12 +181,15 @@ If you add a new sensor or don't see one, say *"Alexa, discover devices."*
 
 ## ☐ 12. Test
 
+Tests play a short **iPhone notification ping** (`audio/test.mp3`) on the speakers, not the full adhan:
+
 ```bash
-.venv/bin/python scripts/test_now.py                  # regular azan (Azan Trigger routines)
-.venv/bin/python scripts/test_now.py --prayer fajr    # Fajr recording
+.venv/bin/python scripts/test_now.py                  # Azan Trigger routines: every speaker should ping
+.venv/bin/python scripts/test_now.py --prayer fajr    # Fajr Trigger routines: Echo Dot should ping
+.venv/bin/python scripts/test_now.py --real-azan      # play the real adhan instead
 ```
 
-The script fires the sensor right away. Your routines should start within a few seconds, and the sensor resets after 30 s. If nothing plays, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+The ping overrides the routine's phrase for 2 minutes after a test, so the Fajr routine also pings rather than playing Fajr. If nothing plays, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ---
 
@@ -197,7 +200,7 @@ The script fires the sensor right away. Your routines should start within a few 
 | See today's times without creating anything | `scripts/dry_run.sh` |
 | What is scheduled right now | `scripts/run_scheduler.sh --list` |
 | Re-run today's scheduling (safe to repeat) | `scripts/run_scheduler.sh` |
-| Fire it now | `.venv/bin/python scripts/test_now.py` |
+| Ping every speaker now | `.venv/bin/python scripts/test_now.py` (add `--prayer fajr` or `--real-azan`) |
 | Replace a recording | `scripts/convert_audio.sh …` then `scripts/upload_audio.sh` |
 | Trigger logs | `sam logs -n TriggerFunction --stack-name halifax-azan --region us-east-1 --tail` |
 | Run unit tests | `.venv/bin/python -m pytest -q` |

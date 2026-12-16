@@ -45,7 +45,8 @@ def run(event: dict, store=None, token_getter=None, post=alexa_events._default_p
     delay = int(event.get("reset_after_seconds", os.environ.get("RESET_DELAY_SECONDS", 30)))
 
     # Record first, so the custom skill knows which audio to play when the routine fires.
-    store.record_trigger(prayer)
+    # test_sound=True makes the custom skill play the short test ping instead of the adhan.
+    store.record_trigger(prayer, test_sound=bool(event.get("test_sound")))
 
     endpoint_id = endpoint_for_prayer(prayer)
     _send_with_retry(store, alexa_events.DETECTED, url, token_getter, post, endpoint_id)
@@ -57,7 +58,7 @@ def run(event: dict, store=None, token_getter=None, post=alexa_events._default_p
     _send_with_retry(store, alexa_events.NOT_DETECTED, url, token_getter, post, endpoint_id)
     store.set_sensor_state(alexa_events.NOT_DETECTED, endpoint_id=endpoint_id)
     log.info("Sent NOT_DETECTED after %ss", delay)
-    return {"prayer": prayer, "sensor": endpoint_id, "reset_after_seconds": delay, "test": bool(event.get("test"))}
+    return {"prayer": prayer, "sensor": endpoint_id, "reset_after_seconds": delay, "test": bool(event.get("test")), "test_sound": bool(event.get("test_sound"))}
 
 
 def handler(event, context):

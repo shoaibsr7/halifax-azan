@@ -194,3 +194,10 @@ def test_other_prayers_use_azan_trigger_sensor(fake_store, prayer):
 
 def test_change_report_for_fajr_endpoint():
     assert alexa_events.change_report("T", "DETECTED", endpoint_id="fajr-trigger")["event"]["endpoint"]["endpointId"] == "fajr-trigger"
+
+
+def test_trigger_records_test_sound_flag(fake_store):
+    store = fake_store()
+    trigger.run({"prayer": "fajr", "test_sound": True}, store=store,
+                token_getter=lambda s, force_refresh=False: "T", post=Gateway(), sleep=lambda s: None)
+    assert store.last["test_sound"] is True and store.last["prayer"] == "Fajr"

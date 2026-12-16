@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upload audio/fajr.mp3, audio/azan1.mp3 and audio/azan2.mp3 to the private S3 bucket, then refresh
+# Upload audio/fajr.mp3, azan1.mp3, azan2.mp3 and test.mp3 (speaker-test ping) to the private S3 bucket, then refresh
 # the CloudFront cache so Alexa gets the new files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -8,7 +8,7 @@ out() { aws cloudformation describe-stacks --region $REGION --stack-name halifax
           --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
 BUCKET=$(out AudioBucketName); DIST=$(out AudioDistributionId); BASE=$(out AudioBaseUrl)
 
-FILES=(fajr azan1 azan2)
+FILES=(fajr azan1 azan2 test)
 for f in "${FILES[@]}"; do
   file="audio/$f.mp3"
   [[ -f "$file" ]] || { echo "Missing $file (see audio/README.md)" >&2; exit 1; }

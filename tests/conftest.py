@@ -77,9 +77,9 @@ class FakeStore:
         self.sensors[endpoint_id] = state
         self.sensor_history.append((endpoint_id, state))
 
-    def record_trigger(self, prayer, now=None):
+    def record_trigger(self, prayer, now=None, test_sound=False):
         import time
-        self.last = {"prayer": prayer, "at": int(now or time.time())}
+        self.last = {"prayer": prayer, "at": int(now or time.time()), "test_sound": test_sound}
 
     def last_trigger(self):
         return self.last
