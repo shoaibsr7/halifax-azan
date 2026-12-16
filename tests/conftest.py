@@ -81,6 +81,12 @@ class FakeStore:
         import time
         self.last = {"prayer": prayer, "at": int(now or time.time()), "test_sound": test_sound}
 
+    def arm_test(self, minutes, now=None):
+        import time
+        now = int(now or time.time())
+        self.last = {"prayer": "Dhuhr", "at": now, "test_sound": True, "test_until": now + minutes * 60}
+        return self.last["test_until"]
+
     def last_trigger(self):
         return self.last
 

@@ -75,4 +75,11 @@ def handler(event, context):
     event = event if isinstance(event, dict) else {}
     if event.get("action") == "sync_devices":
         return sync_devices()
+    if event.get("action") == "arm_test":
+        minutes = max(1, min(int(event.get("minutes", 10)), 60))
+        until = StateStore().arm_test(minutes)
+        return {"test_mode_minutes": minutes, "until_epoch": until}
+    if event.get("action") == "disarm_test":
+        StateStore().record_trigger("Dhuhr", now=0)  # stale marker: test mode off
+        return {"test_mode": "off"}
     return run(event)

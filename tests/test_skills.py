@@ -274,3 +274,19 @@ def test_old_test_marker_is_ignored(audio_env, fake_store):
 def test_real_trigger_is_not_a_test(audio_env, fake_store):
     store = fake_store(last={"prayer": "Fajr", "at": int(time.time()), "test_sound": False})
     assert played_url(skill.route(intent_request("PlayAzanIntent", "fajr"), store=store)).endswith("/fajr.mp3")
+
+
+def test_armed_test_window_pings_for_its_whole_duration(audio_env, fake_store):
+    store = fake_store()
+    store.arm_test(10)
+    store.last["at"] -= 300            # 5 minutes into a 10-minute window
+    store.last["test_until"] -= 300
+    resp = skill.route(intent_request("PlayAzanIntent", "fajr"), store=store)["response"]
+    assert "test.mp3" in resp["outputSpeech"]["ssml"]
+
+
+def test_armed_window_expires(audio_env, fake_store):
+    store = fake_store()
+    store.arm_test(1)
+    store.last["test_until"] = int(time.time()) - 1
+    assert played_url(skill.route(intent_request("PlayAzanIntent", "fajr"), store=store)).endswith("/fajr.mp3")

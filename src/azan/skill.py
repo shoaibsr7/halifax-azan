@@ -68,7 +68,10 @@ def _safe_last_trigger(store):
 def is_speaker_test(last: dict | None, now: float | None = None) -> bool:
     """True right after scripts/test_now.py fired a sensor in test-sound mode."""
     now = now if now is not None else time.time()
-    return bool(last and last.get("test_sound") and now - int(last.get("at", 0)) <= TEST_WINDOW_SECONDS)
+    if not (last and last.get("test_sound")):
+        return False
+    until = int(last.get("test_until") or int(last.get("at", 0)) + TEST_WINDOW_SECONDS)
+    return now <= until
 
 
 def play_test_sound() -> dict:

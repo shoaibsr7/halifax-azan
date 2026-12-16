@@ -58,5 +58,13 @@ class StateStore:
         self.table.put_item(Item={"pk": "last_trigger", "prayer": prayer, "at": int(now or time.time()),
                                   "test_sound": bool(test_sound)})
 
+    def arm_test(self, minutes: int, now: float | None = None) -> int:
+        """Make every routine play the test ping (instead of the adhan) for `minutes`."""
+        now = int(now or time.time())
+        until = now + int(minutes) * 60
+        self.table.put_item(Item={"pk": "last_trigger", "prayer": "Dhuhr", "at": now,
+                                  "test_sound": True, "test_until": until})
+        return until
+
     def last_trigger(self) -> dict | None:
         return self._get("last_trigger")
