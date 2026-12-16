@@ -4,7 +4,6 @@
 config.env
 *.pem
 *.key
-.skills.json
 .ask/
 ask-states.json
 

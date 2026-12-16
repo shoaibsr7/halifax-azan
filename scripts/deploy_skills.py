@@ -10,7 +10,8 @@ Prerequisites (see SETUP.md):
 
 Secrets are only ever moved between SMAPI/SSM in memory or via a 0600 temp file
 that is deleted immediately; nothing secret is printed or written to the repo.
-Skill IDs (not secret) are cached in .skills.json (git-ignored).
+Skill IDs (not secret) are cached in .skills.json, tagged with the AWS account they
+belong to; a copy from another account is ignored, so a fresh clone starts clean.
 """
 from __future__ import annotations
 
@@ -112,11 +113,23 @@ def upsert_skill(kind: str, manifest: dict, state: dict) -> str:
     return state[key]
 
 
+def _aws_account() -> str:
+    return boto3.client("sts").get_caller_identity()["Account"]
+
+
 def load_state() -> dict:
-    return json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    if not STATE_FILE.exists():
+        return {}
+    state = json.loads(STATE_FILE.read_text())
+    if state.get("awsAccountId") not in (None, _aws_account()):
+        print("Ignoring .skills.json: it belongs to another AWS account (the repo owner's). "
+              "Creating your own skills.")
+        return {}
+    return state
 
 
 def save_state(state: dict) -> None:
+    state["awsAccountId"] = _aws_account()
     STATE_FILE.write_text(json.dumps(state, indent=2) + "\n")
 
 

@@ -10,7 +10,10 @@ cd "$(dirname "$0")/.."
 [[ -f config.env ]] && set -a && source config.env && set +a
 
 overrides=()
-if [[ -f .skills.json ]]; then
+# .skills.json is in the repo; only use it if it belongs to this AWS account.
+me=$(aws sts get-caller-identity --query Account --output text)
+owner=$(python3 -c 'import json;print(json.load(open(".skills.json")).get("awsAccountId",""))' 2>/dev/null || true)
+if [[ -f .skills.json && "$owner" == "$me" ]]; then
   sh_id=$(python3 -c 'import json;print(json.load(open(".skills.json")).get("smarthomeSkillId",""))')
   cu_id=$(python3 -c 'import json;print(json.load(open(".skills.json")).get("customSkillId",""))')
   [[ -n "$sh_id" ]] && overrides+=("SmartHomeSkillId=$sh_id")
