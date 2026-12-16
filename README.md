@@ -37,7 +37,7 @@ Self-hosted azan on Alexa/Echo devices at the five daily prayer times. It uses n
 Each person runs their **own copy**, with their own AWS account (free tier), their own Amazon developer account and their own recordings:
 
 1. Get the code: clone or download this repo.
-2. Follow **[SETUP.md](SETUP.md)** from step 1. Set your city first if you're not in Halifax.
+2. Follow **[SETUP.md](SETUP.md)** from step 1 (also as a printable PDF: [docs/SETUP.pdf](docs/SETUP.pdf); rebuild it with `.venv/bin/python scripts/build_pdf.py`). Set your city first if you're not in Halifax.
 3. Add your recordings (`fajr.mp3`, `azan1.mp3`, `azan2.mp3`; see [audio/README.md](audio/README.md)) and create your routines.
 
 Your copy is completely separate from anyone else's. Nothing about your Alexa account, tokens or audio is shared.

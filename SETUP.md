@@ -8,12 +8,12 @@ This plays the adhan automatically on your Alexa speakers (Echo, and Sonos or ot
 ## How it works
 
 ```
-00:05 every night     Scheduler looks up today's times (aladhan.com) and sets 5 one-time alarms
-At each prayer        Trigger "opens" a virtual contact sensor in your Alexa account
-                        Azan Trigger: Dhuhr, Asr, Maghrib, Isha
-                        Fajr Trigger: Fajr
-Alexa routine         "When Azan Trigger opens" -> "ask halifax azan to play azan" on a speaker
-Custom skill          answers with your recording, served from your private CloudFront URL
+00:05 every night   Scheduler gets today's times (aladhan.com), sets 5 one-time alarms
+At each prayer      Trigger "opens" a virtual contact sensor in your Alexa account:
+                      Azan Trigger = Dhuhr, Asr, Maghrib, Isha
+                      Fajr Trigger = Fajr
+Alexa routine       "When Azan Trigger opens" -> "ask halifax azan to play azan"
+Custom skill        replies with your recording from your private CloudFront URL
 ```
 
 ## What you need
@@ -242,6 +242,7 @@ At the end it prints **redirect URLs**, like `https://pitangui.amazon.com/api/sk
 4. Under **Devices → All Devices** you should now have **Azan Trigger** and **Fajr Trigger** (contact sensors).
 
    Only one showing? Run `scripts/sync_devices.sh`, fully close the Alexa app (swipe it away), and reopen it.
+
 5. Check the custom skill by voice on any speaker: *"Alexa, ask halifax azan to play azan"*. Say *"Alexa, stop"* to end it.
 
 > ✅ **It worked if** both sensors are listed under **Devices → All Devices**, and the speaker starts playing an adhan when you ask it.

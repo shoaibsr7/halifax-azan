@@ -1,2 +1,4 @@
 boto3>=1.35
 pytest>=8
+markdown>=3.5
+pymdown-extensions>=10
