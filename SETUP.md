@@ -185,7 +185,7 @@ The upload ends with `HTTPS check ... -> 200` for every file. A short test beep 
   Listen to the result (`open audio/azan1.mp3`). If the cut lands mid-phrase, try a slightly different number.
 - **Tip for file paths:** instead of typing a path, drag the file from Finder into the Terminal window; it pastes the full path. Keep the quotes around paths with spaces.
 - `fajr` can be any length, but it only plays on **Echo** devices (see step 13).
-- Only use recordings you have the right to use. They're never committed to git.
+- The repo already includes converted recordings (`audio/fajr.mp3`, `azan1.mp3`, `azan2.mp3`), so you can skip the convert commands and just run `scripts/upload_audio.sh`. Converting your own replaces them. Only use recordings you have the right to use.
 
 > ✅ **It worked if** each convert prints `Wrote ... (NNNs)` with no warning, and the upload ends with `HTTPS check fajr.mp3 -> 200`, `azan1.mp3 -> 200`, `azan2.mp3 -> 200` and `test.mp3 -> 200`.
 

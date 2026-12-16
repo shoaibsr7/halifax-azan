@@ -13,7 +13,7 @@ Put **your own** recordings here. This project never downloads azan audio from t
 
 **Length limit:** `azan1.mp3` and `azan2.mp3` play as spoken-reply audio so they work on Sonos, which means each must be **240 seconds or shorter**. `fajr.mp3` streams, so it can be any length, but it needs an Echo.
 
-MP3s are git-ignored, so they're never committed.
+The MP3s in this folder are committed to the repo: the originals and the converted files the skill plays. To use different recordings, convert your own over them with `scripts/convert_audio.sh` and re-run `scripts/upload_audio.sh`.
 
 ## Convert to an Alexa-friendly MP3 (mono, 24 kHz, 48 kbps)
 

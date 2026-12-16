@@ -8,8 +8,7 @@ config.env
 .ask/
 ask-states.json
 
-# Your recordings (copyright / personal)
-audio/*.mp3
+# Raw source formats (the MP3s in audio/ are committed)
 audio/*.m4a
 audio/*.wav
 

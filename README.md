@@ -67,5 +67,5 @@ scripts/dry_run.sh                                  # today's 5 schedules, nothi
 | `src/azan/skill.py` | Custom skill: AudioPlayer, Fajr vs. regular recording |
 | `skill-packages/` | ASK manifests and interaction model (en-CA, en-US) |
 | `scripts/` | deploy, deploy_skills, store_lwa_secret, dry_run, run_scheduler, test_now, convert_audio, upload_audio |
-| `audio/` | Your MP3s (git-ignored) and instructions |
+| `audio/` | The recordings (original MP3s and converted `fajr`/`azan1`/`azan2`/`test`) and instructions |
 | `tests/` | pytest, with AWS mocked by botocore `Stubber` and the HTTP calls faked |
