@@ -54,9 +54,22 @@ The symptom is *"Unable to link Halifax Azan Trigger at this time"*, or a Login 
 4. **"Send Alexa Events" permission.** On the developer console, the skill's **Build**, then **Permissions** page must have **Send Alexa Events** switched on. The manifest asks for it (`alexa::async_event:write`), so re-running `deploy_skills.py` restores it.
 5. Disable the skill in the Alexa app, wait a minute, then enable and link it again.
 
-## 3. The Echo does not play the audio
+## 3. A speaker does not play the audio
 
-Work through these in order:
+**Quick check: one speaker silent while the others play?** Work through this first. It's the most common cause, and it fixed a silent Sonos Arc and a silent Fajr in real use:
+
+1. **Ask it by voice**, standing at the speaker: *"Alexa, ask halifax azan to play azan."*
+2. **Run its routine by hand**: Alexa app → **Routines** → the routine → **▶**. Use `scripts/test_window.sh` first so you hear a short ping instead of the adhan.
+3. **Voice works but ▶ does nothing?** The speaker is blocking *routines*, not the skill. Open **Alexa app → Devices → that speaker → Device Settings** and check:
+   - A red **"Device offline. Some settings may not be available."** banner: Amazon thinks the speaker is offline, so routines never reach it, even though voice still works. **Unplug the speaker for 10 seconds**, wait about 2 minutes for a steady light, then reopen its settings page. The banner should be gone, and ▶ works. This is common with **Sonos** speakers, especially soundbars like the **Arc**.
+   - **Do Not Disturb** is on, or has a **schedule**. DND silences routines but not voice requests. A bedroom Echo with a night-time DND schedule will skip **Fajr**. Turn the schedule off, or make it end before Fajr.
+4. **Still offline after a restart?** In the **Sonos app**: **Settings → System → the speaker → Voice Services → Amazon Alexa → Remove**, then **Add a Voice Service → Amazon Alexa** and sign in again. Then open the routine and pick the speaker again under **Hear Alexa from**.
+5. **Look for a duplicate:** in **Devices → Echo & Alexa**, the speaker may be listed twice (one offline). Delete the offline one and point the routine at the online one.
+6. **Diagnostic trick:** add an **Alexa Says → "Azan time"** action at the top of the routine and tap ▶. If even that is silent, the problem is the speaker or its settings, not this project. Remove the action again afterwards.
+
+**How to tell from the logs:** `sam logs -n AzanSkillFunction --stack-name halifax-azan --region us-east-1` prints a line `Device <id> interfaces: ...` for every speaker that asks for audio. If the speaker's ID shows up with a `Response:` but it's silent, the request and reply were fine and the speaker dropped the audio (offline or DND). If the ID never shows up, its routine didn't run: check the trigger and that the routine is enabled.
+
+If that didn't solve it, work through these in order:
 
 1. **Ask the skill directly** on the Echo: *"Alexa, ask halifax azan to play azan."*
    - *"I'm not sure"* or *"halifax azan isn't available"* means the custom skill isn't enabled for testing. Open the developer console, then **Halifax Azan**, then **Test**, and set testing to **Development**. You can also re-run `deploy_skills.py`.
@@ -74,9 +87,9 @@ Work through these in order:
    - The custom action text must be exactly `ask halifax azan to play azan`.
 6. **Sonos / Alexa built into third-party speakers.** These accept the skill but never play its *streams*, so you hear *"Sorry, I'm having trouble…"*. The regular adhan uses spoken-reply audio (`AUDIO_MODE: ssml`), which works there as long as the file is **240 seconds or shorter**. Fajr streams (`FAJR_AUDIO_MODE: audioplayer`), so its routine must use a real Echo.
 7. **Speaker groups.** Skill audio can't play on multi-room music groups. Use one routine per Echo; see SETUP step 11.
-8. **Do Not Disturb** stops routines from speaking or playing on some devices. Check **Devices**, then the Echo, then **Do Not Disturb**, and its schedule. Fajr is often inside a DND window.
+8. **Do Not Disturb** stops routines from speaking or playing, while voice requests still work. Check **Devices**, then the speaker, then **Do Not Disturb**, and especially its **schedule**. Fajr is often inside a night-time DND window. See the quick check above.
 9. **Volume.** Add a **Volume** action before the custom action.
-10. **TV soundbars (e.g. Sonos Arc) stay silent** while other speakers play. The skill log shows the request and reply, but nothing is heard. Things to try: stand at the soundbar and say *"Alexa, ask halifax azan to play azan"*; raise the routine's volume; in the Sonos app turn off **TV Autoplay** for the soundbar; unplug it for 10 seconds. A soundbar in TV standby may also clip very short sounds, so judge it with the real adhan (`test_now.py --real-azan`), not only the test ping.
+10. **TV soundbars (e.g. Sonos Arc) stay silent** while other speakers play, but answer voice requests. Almost always the soundbar is marked **offline** in the Alexa app: follow the quick check at the top of this section (unplug it for 10 seconds). Other things to try: raise the routine's volume; in the Sonos app, turn off **TV Autoplay** for the soundbar.
 11. **Echo Show / Echo Spot:** the screen may show "Halifax Azan" briefly. That's normal.
 
 ## 4. Kids Mode (Amazon Kids / FreeTime)

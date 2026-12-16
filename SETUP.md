@@ -286,6 +286,10 @@ In the Alexa app: **More → Routines → +**
 4. **Hear Alexa from:** pick the one speaker.
 5. **Save / Finish**.
 
+**Check every speaker you used, once** (Alexa app → **Devices** → the speaker → ⚙ **Device Settings**):
+- **No red "Device offline" banner.** If there is one, unplug that speaker for 10 seconds and reopen the page. Sonos speakers (especially soundbars like the Arc) sometimes show offline while still answering voice, and then silently ignore routines.
+- **Do Not Disturb: Off, with no schedule** that covers a prayer time. A night-time DND schedule on a bedroom Echo silently skips **Fajr**.
+
 **Shortcut:** after making the first one, you can ask Alexa+ in the app: *Copy my routine "Azan Kitchen Echo". Name the copy "Azan Living Sonos" and change "Hear Alexa from" to Living Room Sonos. Keep the trigger, actions and volume the same.* Then open each copy and check the **When** and **Hear Alexa from** lines, because copies sometimes keep the old values.
 
 > ✅ **It worked if** **More → Routines** lists every routine from your plan, each with its switch **on**, and opening each one shows the right sensor under **When** and the right speaker under **Hear Alexa from**.
@@ -326,7 +330,7 @@ scripts/test_window.sh          # for 10 minutes, every routine plays the ping
 
 Then in the Alexa app open each routine and tap **▶ (play)**. Only its speaker should ping. End early with `scripts/test_window.sh off`.
 
-> ✅ **It worked if** the script prints `{"test_mode_minutes": 10, ...}`, and each routine you play pings on exactly its own speaker. A speaker that never pings: see TROUBLESHOOTING.md section 3.
+> ✅ **It worked if** the script prints `{"test_mode_minutes": 10, ...}`, and each routine you play pings on exactly its own speaker. A speaker that never pings (but answers *"Alexa, ask halifax azan to play azan"* by voice) is almost always marked **offline** or has **Do Not Disturb** on: see the speaker check in step 14, or TROUBLESHOOTING.md section 3.
 
 To hear the real adhan instead: `.venv/bin/python scripts/test_now.py --real-azan` (say *"Alexa, stop"* to end it).
 
@@ -353,7 +357,8 @@ To hear the real adhan instead: `.venv/bin/python scripts/test_now.py --real-aza
 
 - **Only your account:** the skills are private development skills. Speakers on another Amazon account need their own copy of this setup.
 - **Sonos / Alexa-built-in speakers** can't play skill streams, so they get the adhan as a spoken-reply clip (max 240 s) and can't play Fajr if your Fajr recording is longer.
-- **TV soundbars** (e.g. Sonos Arc) in standby can stay silent; see TROUBLESHOOTING.md.
+- **Sonos speakers and soundbars** (e.g. the Arc) can drop offline in the Alexa app and then ignore routines while still answering voice. Unplugging them for 10 seconds fixes it; see TROUBLESHOOTING.md section 3.
+- **Do Not Disturb** silences routines. Keep DND schedules off on speakers that play Fajr.
 - **No internet or AWS outage at 00:05** means no adhan that day; run `scripts/run_scheduler.sh` by hand.
 
 ### Time zone and DST

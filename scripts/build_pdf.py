@@ -1,4 +1,4 @@
-"""Build docs/SETUP.pdf from SETUP.md (needs Google Chrome and `pip install markdown`).
+"""Build docs/SETUP.pdf from SETUP.md + TROUBLESHOOTING.md (appendix) (needs Google Chrome and `pip install markdown`).
 
     .venv/bin/python scripts/build_pdf.py
 """
@@ -43,6 +43,9 @@ li.check { list-style: none; margin-left: -1.2em; }
 
 def build(src: Path = ROOT / "SETUP.md", out: Path = ROOT / "docs" / "SETUP.pdf") -> Path:
     text = src.read_text()
+    extra = ROOT / "TROUBLESHOOTING.md"
+    if extra.exists():
+        text += "\n\n" + extra.read_text().replace("# ", "# Appendix: ", 1)
     text = re.sub(r"^(\s*)- \[ \] ", r"\1- ☐ ", text, flags=re.M)              # checklists
     text = re.sub(r"^   (?=\S)", "    ", text, flags=re.M)  # 3-space list continuation -> 4 (Python-Markdown)
     text = re.sub(r"\]\((?!https?:|#)([^)]+\.md)\)", r"](https://github.com/shoaibsr7/halifax-azan/blob/main/\1)", text)
