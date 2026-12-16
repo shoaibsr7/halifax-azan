@@ -3,7 +3,7 @@
 # Skill IDs are read from .skills.json (written by deploy_skills.py) so a plain
 # redeploy never loosens the Lambda permissions.
 # Optional overrides via environment variables:
-#   AZAN_CITY, AZAN_COUNTRY, AZAN_METHOD, AZAN_SCHOOL, AZAN_TUNE, BUDGET_EMAIL
+#   AZAN_CITY, AZAN_COUNTRY, AZAN_TIMEZONE, AZAN_METHOD, AZAN_SCHOOL, AZAN_TUNE, BUDGET_EMAIL
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,6 +19,7 @@ fi
 [[ -n "${AZAN_METHOD:-}" ]]  && overrides+=("CalculationMethod=$AZAN_METHOD")
 [[ -n "${AZAN_SCHOOL:-}" ]]  && overrides+=("AsrSchool=$AZAN_SCHOOL")
 [[ -n "${AZAN_TUNE:-}" ]]    && overrides+=("TuneOffsets=$AZAN_TUNE")
+[[ -n "${AZAN_TIMEZONE:-}" ]] && overrides+=("TimeZone=$AZAN_TIMEZONE")
 [[ -n "${BUDGET_EMAIL:-}" ]] && overrides+=("BudgetEmail=$BUDGET_EMAIL")
 
 export SAM_CLI_TELEMETRY=0

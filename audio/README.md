@@ -7,7 +7,7 @@ Put **your own** recordings here. This project never downloads azan audio from t
 | `fajr.mp3` | Fajr only (the Fajr adhan, with *as-salatu khayrun min an-nawm*) |
 | `azan1.mp3` | Dhuhr, Asr, Maghrib, Isha: rotated with azan2 |
 | `azan2.mp3` | Dhuhr, Asr, Maghrib, Isha: rotated with azan1 |
-| `test.mp3` | Speaker tests only (`scripts/test_now.py`): a short notification ping |
+| `test.mp3` | Speaker tests only (`scripts/test_now.py`): a short ping. If missing, `upload_audio.sh` generates a beep. |
 
 **How the rotation works.** Consecutive prayers alternate between the two recordings, and the pattern shifts by one each day. Over time, each recording plays at every prayer equally often. You can use more than two: name them azan3.mp3 and so on, list them in `AZAN_FILES` in template.yaml, and add them to `FILES` in scripts/upload_audio.sh.
 

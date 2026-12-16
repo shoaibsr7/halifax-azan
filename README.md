@@ -32,6 +32,16 @@ Self-hosted azan on Alexa/Echo devices at the five daily prayer times. It uses n
 - **No secrets in code:** client IDs and secrets live in SSM Parameter Store (SecureString). Tokens are kept in DynamoDB.
 - **Free tier:** see the cost table in [SETUP.md](SETUP.md#costs-and-risks).
 
+## Use it on your own Alexa
+
+Each person runs their **own copy**, with their own AWS account (free tier), their own Amazon developer account and their own recordings:
+
+1. Get the code: clone or download this repo.
+2. Follow **[SETUP.md](SETUP.md)** from step 1. Set your city first if you're not in Halifax.
+3. Add your recordings (`fajr.mp3`, `azan1.mp3`, `azan2.mp3`; see [audio/README.md](audio/README.md)) and create your routines.
+
+Your copy is completely separate from anyone else's. Nothing about your Alexa account, tokens or audio is shared.
+
 ## Quick start
 
 See **[SETUP.md](SETUP.md)** for the full click-by-click checklist and **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** when something doesn't play.

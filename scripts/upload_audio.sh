@@ -9,6 +9,13 @@ out() { aws cloudformation describe-stacks --region $REGION --stack-name halifax
 BUCKET=$(out AudioBucketName); DIST=$(out AudioDistributionId); BASE=$(out AudioBaseUrl)
 
 FILES=(fajr azan1 azan2 test)
+if [[ ! -f audio/test.mp3 ]]; then
+  # No test sound supplied: make a neutral two-tone beep (with 2 s lead-in so
+  # speakers waking from standby don't clip it).
+  ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=880:duration=0.25" -f lavfi -i "sine=frequency=1320:duration=0.35" \
+    -filter_complex "[0][1]concat=n=2:v=0:a=1,adelay=2000:all=1" -ac 1 -ar 24000 -codec:a libmp3lame -b:a 48k audio/test.mp3
+  echo "Generated audio/test.mp3 (test beep). Replace it with your own sound if you like: scripts/convert_audio.sh <file> test"
+fi
 for f in "${FILES[@]}"; do
   file="audio/$f.mp3"
   [[ -f "$file" ]] || { echo "Missing $file (see audio/README.md)" >&2; exit 1; }

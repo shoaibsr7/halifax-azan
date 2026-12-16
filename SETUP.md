@@ -1,5 +1,7 @@
 # Halifax Azan setup
 
+> **Setting up your own copy?** Everything here runs in *your* accounts: your AWS account, your Amazon developer account and your own recordings. Nothing is shared with whoever gave you this repo. Not in Halifax? Set your city before deploying, e.g. `AZAN_CITY=Toronto AZAN_COUNTRY=Canada AZAN_TIMEZONE=America/Toronto` (see "Prayer-time settings"). Check the result with `scripts/dry_run.sh` first.
+
 Follow the steps in order. You can do the whole setup in one sitting, in about 45–60 minutes.
 Everything runs in **your own** AWS account (region **us-east-1**) and **your own** Amazon developer account.
 
@@ -16,7 +18,7 @@ Everything runs in **your own** AWS account (region **us-east-1**) and **your ow
 
 ## ☐ 2. Install the tools (macOS)
 
-These tools are already installed on this Mac: AWS CLI, SAM CLI, ffmpeg, ASK CLI and Python 3.12. On a fresh Mac, install them like this:
+You need the AWS CLI, SAM CLI, ffmpeg, ASK CLI and Python 3.12. On a Mac with [Homebrew](https://brew.sh) and Node.js installed:
 
 ```bash
 brew install awscli aws-sam-cli ffmpeg python@3.12
@@ -95,7 +97,7 @@ The smart home skill uses LWA for account linking. Amazon offers no API for crea
 3. Fill in:
    - **Security Profile Name:** `Halifax Azan`
    - **Security Profile Description:** `Account linking for my private Halifax Azan skill`
-   - **Consent Privacy Notice URL:** any page you own, e.g. `https://github.com/shoaibsr7/halifax-azan` (it is only shown to you).
+   - **Consent Privacy Notice URL:** any https page you own or control, e.g. your GitHub profile. It's only shown to you.
 4. Click **Save**.
 5. In the list, find the profile and click **Show Client ID and Client Secret** (the gear icon, then **Security Profile**).
 6. In your terminal, run the script below and paste the two values when it asks. The secret is hidden while you type, and it goes straight into SSM Parameter Store as a SecureString:
@@ -166,7 +168,7 @@ A routine's custom action plays on the one device in **From**, and skill audio c
 For each device:
 
 1. Alexa app: tap **More**, then **Routines**, then **+**.
-2. **Name:** e.g. `Azan – Sonos Arc` or `Fajr – Echo Dot`.
+2. **Name:** e.g. `Azan Living Room` or `Fajr Bedroom`. Routine names can't contain dashes.
 3. **When this happens**, then **Smart Home**, then **Azan Trigger** *or* **Fajr Trigger**, then choose **Opens**.
 4. **Add action**, then **Custom**:
    - for Azan Trigger, type `ask halifax azan to play azan`
@@ -175,7 +177,7 @@ For each device:
 6. **From**: pick the device.
 7. **Save**.
 
-Current setup: **Azan Trigger → Sonos Arc**, **Fajr Trigger → Echo Dot (5th gen)**.
+Example: Azan Trigger on every speaker in the house, and Fajr Trigger only on the bedroom Echo.
 
 If you add a new sensor or don't see one, say *"Alexa, discover devices."*
 
