@@ -1,197 +1,277 @@
-# Halifax Azan setup
+# Halifax Azan: complete setup guide
 
-> **Setting up your own copy?** Everything here runs in *your* accounts: your AWS account, your Amazon developer account and your own recordings. Nothing is shared with whoever gave you this repo. Not in Halifax? Set your city before deploying, e.g. `AZAN_CITY=Toronto AZAN_COUNTRY=Canada AZAN_TIMEZONE=America/Toronto` (see "Prayer-time settings"). Check the result with `scripts/dry_run.sh` first.
+This plays the adhan automatically on your Alexa speakers (Echo, and Sonos or other speakers with Alexa built in) at each prayer time. Fajr can play on different speakers from the other four prayers, for example only in the bedroom.
 
-Follow the steps in order. You can do the whole setup in one sitting, in about 45–60 minutes.
-Everything runs in **your own** AWS account (region **us-east-1**) and **your own** Amazon developer account.
+**Time:** about 1½ hours, once. **Cost:** free (AWS free tier).
+**Everything runs in your own accounts.** Your AWS account, your Amazon login and your recordings are never shared with anyone else's copy.
 
-> **Golden rule:** your Amazon developer account must use the **same Amazon login as your Echo devices**.
-> Skills that are still in development only work for that account.
+## How it works
+
+```
+00:05 every night     Scheduler looks up today's times (aladhan.com) and sets 5 one-time alarms
+At each prayer        Trigger "opens" a virtual contact sensor in your Alexa account
+                        Azan Trigger: Dhuhr, Asr, Maghrib, Isha
+                        Fajr Trigger: Fajr
+Alexa routine         "When Azan Trigger opens" -> "ask halifax azan to play azan" on a speaker
+Custom skill          answers with your recording, served from your private CloudFront URL
+```
+
+## What you need
+
+- [ ] A **Mac** (Linux works too, with your package manager instead of Homebrew)
+- [ ] Your **Amazon account**: the one your Echo or Sonos speakers are registered to
+- [ ] An **AWS account** (free to create; needs a credit card for identity, but this setup stays in the free tier)
+- [ ] **Three recordings** you're allowed to use: one for Fajr, two that alternate for the other prayers. MP3, M4A or WAV, from your own source. Non-Fajr recordings must be **4 minutes or shorter**.
+- [ ] The **Alexa app** on your phone
+
+> **Golden rule:** use the **same Amazon login** for the developer account (step 2) as your speakers use. The skills stay private "development" skills, which only work on the account that created them.
 
 ---
 
-## ☐ 1. Amazon developer account
+# Part A: Accounts
+
+## ☐ 1. AWS account and command-line access
+
+1. Create an account at <https://aws.amazon.com> (click **Create an AWS Account**), if you don't have one.
+2. Sign in to the console, open **IAM → Users → Create user**.
+   - Name: `azan-admin`. Don't tick console access.
+   - Permissions: **Attach policies directly → AdministratorAccess** (needed to create the stack; you can tighten it later).
+3. Open the new user → **Security credentials → Create access key → Command Line Interface (CLI)**. Keep the window open for step 3.
+
+> **Never share an access key**: not in chat, email, screenshots or code. If it's ever exposed, delete it in IAM and create a new one.
+
+## ☐ 2. Amazon developer account
 
 1. Go to <https://developer.amazon.com> and click **Sign in**.
-2. Sign in with the **same Amazon account your Echos are registered to**.
-3. If you are asked to complete a developer profile, fill in the required fields and accept the terms. It's free.
+2. Use the **same Amazon login as your speakers**.
+3. If asked, complete the developer profile and accept the terms. It's free.
 
-## ☐ 2. Install the tools (macOS)
+---
 
-You need the AWS CLI, SAM CLI, ffmpeg, ASK CLI and Python 3.12. On a Mac with [Homebrew](https://brew.sh) and Node.js installed:
+# Part B: Tools and code
+
+## ☐ 3. Install the tools
+
+You need the AWS CLI, SAM CLI, ffmpeg, Python 3.12, Node.js and the ASK CLI. With [Homebrew](https://brew.sh):
 
 ```bash
-brew install awscli aws-sam-cli ffmpeg python@3.12
+brew install awscli aws-sam-cli ffmpeg python@3.12 node git
 npm install -g --prefix ~/.npm-global ask-cli
 echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 ```
 
-Then set up the Python environment from the project folder:
+Connect the AWS CLI to the key from step 1:
 
 ```bash
-cd ~/Codes/halifax-azan
+aws configure
+```
+
+Paste the **Access key ID** and **Secret access key** when asked (in your own terminal only). Region: `us-east-1`. Output: `json`. Check it:
+
+```bash
+aws sts get-caller-identity
+```
+
+## ☐ 4. Get the code
+
+Accept the GitHub invite (from your email or <https://github.com/notifications>), then:
+
+```bash
+mkdir -p ~/Codes && cd ~/Codes
+git clone https://github.com/shoaibsr7/halifax-azan.git
+cd halifax-azan
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 ```
 
-Check that the AWS CLI works: `aws sts get-caller-identity` should print your account.
+The tests should all pass. **Every command below is run from this `halifax-azan` folder.**
 
-## ☐ 3. Sign the ASK CLI in to your developer account
-
-Run this **in your own terminal**, because it opens a browser:
+## ☐ 5. Sign the ASK CLI in to your developer account
 
 ```bash
 ask configure
 ```
 
-- Choose a profile name: press Enter for `default`.
-- A browser window opens. Sign in with your developer account and click **Allow**.
-- When it asks **"Do you want to link your AWS account in order to host your Alexa skills?"**, answer **No**. SAM deploys the Lambdas instead.
+- Profile name: press Enter for `default`.
+- A browser opens: sign in with your **developer account** (step 2) and click **Allow**.
+- **"Do you want to link your AWS account in order to host your Alexa skills?"** → **No**.
 
-## ☐ 4. Deploy the AWS stack
+---
 
-```bash
-cd ~/Codes/halifax-azan
-scripts/deploy.sh
-```
+# Part C: Your prayer times and the AWS stack
 
-This creates the following, all in us-east-1:
-- 4 Lambdas
-- a DynamoDB table
-- a private S3 bucket behind CloudFront
-- the daily 00:05 schedule
-- IAM roles
-
-Optional: add a **$1/month budget alarm**, which emails you if anything ever costs money:
+## ☐ 6. Choose your city and check the times
 
 ```bash
-BUDGET_EMAIL=you@example.com scripts/deploy.sh
+cp config.env.example config.env
+open -e config.env
 ```
 
-Check the prayer times it will use:
+Set `AZAN_CITY`, `AZAN_COUNTRY` and `AZAN_TIMEZONE` (an [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) like `America/Toronto`). Save, then preview today's times:
 
 ```bash
 scripts/dry_run.sh
-scripts/dry_run.sh --date 2027-03-14    # the day DST starts
 ```
 
-## ☐ 5. Add your azan recordings
+**Compare them with your masjid's timetable.** If they differ:
+- Try another `AZAN_METHOD` ([list](https://aladhan.com/calculation-methods)); 2 = ISNA is common in North America.
+- Hanafi Asr: `AZAN_SCHOOL=1`.
+- Shift single prayers with `AZAN_TUNE` (minutes, in the order Imsak, Fajr, Sunrise, Dhuhr, Asr, Maghrib, Sunset, Isha, Midnight). E.g. `0,0,0,0,2,0,0,0,0` adds 2 min to Asr.
 
-Follow [audio/README.md](audio/README.md). In short:
+Re-run `scripts/dry_run.sh` until it matches. Also check a DST day, e.g. `scripts/dry_run.sh --date 2027-03-14`.
+
+`config.env` is private to your computer (not in git) and is used by every deploy.
+
+## ☐ 7. Deploy to AWS
 
 ```bash
-scripts/convert_audio.sh ~/path/to/fajr-adhan.m4a fajr     # Fajr only
-scripts/convert_audio.sh ~/path/to/adhan-a.m4a azan1        # rotated for the other four
-scripts/convert_audio.sh ~/path/to/adhan-b.m4a azan2
+scripts/deploy.sh
+```
+
+It takes 3–5 minutes (the first run can take up to 10, mostly CloudFront) and creates everything in **us-east-1**: 4 Lambdas, a DynamoDB table, a private S3 bucket behind CloudFront, the nightly 00:05 schedule and IAM roles.
+
+Recommended: uncomment `BUDGET_EMAIL` in `config.env` and deploy again, to get an email if AWS ever charges more than $1 in a month.
+
+## ☐ 8. Add your recordings
+
+```bash
+scripts/convert_audio.sh "/path/to/your fajr adhan.mp3" fajr     # Fajr only
+scripts/convert_audio.sh "/path/to/adhan one.mp3"       azan1    # these two alternate day by day
+scripts/convert_audio.sh "/path/to/adhan two.mp3"       azan2    #   for Dhuhr, Asr, Maghrib, Isha
 scripts/upload_audio.sh
 ```
 
-The last lines of the upload output should show `HTTPS check ... -> 200` for all three files.
+The upload ends with `HTTPS check ... -> 200` for every file. A short test beep (`test.mp3`) is created automatically; to use your own test sound, run `scripts/convert_audio.sh <file> test` before uploading.
 
-## ☐ 6. Create a Login with Amazon (LWA) security profile *(console steps)*
+- `azan1` and `azan2` must be **under 240 seconds** (Alexa's limit for the playback method that also works on Sonos). Trim longer ones first.
+- `fajr` can be any length, but it only plays on **Echo** devices (see step 13).
+- Only use recordings you have the right to use. They're never committed to git.
 
-The smart home skill uses LWA for account linking. Amazon offers no API for creating this profile, so you need to click through it once:
+---
 
-1. Open <https://developer.amazon.com/loginwithamazon/console/site/lwa/overview.html>.
-2. Click **Create a New Security Profile**.
-3. Fill in:
-   - **Security Profile Name:** `Halifax Azan`
-   - **Security Profile Description:** `Account linking for my private Halifax Azan skill`
-   - **Consent Privacy Notice URL:** any https page you own or control, e.g. your GitHub profile. It's only shown to you.
-4. Click **Save**.
-5. In the list, find the profile and click **Show Client ID and Client Secret** (the gear icon, then **Security Profile**).
-6. In your terminal, run the script below and paste the two values when it asks. The secret is hidden while you type, and it goes straight into SSM Parameter Store as a SecureString:
+# Part D: The Alexa skills
+
+## ☐ 9. Create a Login with Amazon security profile
+
+Account linking needs this, and Amazon has no API for it, so it's a few clicks:
+
+1. Open <https://developer.amazon.com/loginwithamazon/console/site/lwa/overview.html> (signed in as in step 2).
+2. **Create a New Security Profile**:
+   - Name: `Halifax Azan`
+   - Description: `Account linking for my private azan skill`
+   - Consent Privacy Notice URL: any https page you control, e.g. your GitHub profile (only you will see it)
+3. **Save**. Then on the profile, click the gear icon → **Security Profile** → **Show Client ID and Client Secret**.
+4. In your terminal, run this and paste the two values when asked (the secret is hidden as you type and is stored encrypted in AWS SSM):
 
    ```bash
    scripts/store_lwa_secret.sh
    ```
 
-   **Never paste the client secret into a chat, a file or a commit.**
+> **Never paste the client secret anywhere else** (chat, screenshot, file). If it leaks, create a new security profile and run the script again.
 
-## ☐ 7. Create both Alexa skills
+## ☐ 10. Create both skills
 
 ```bash
 .venv/bin/python scripts/deploy_skills.py
 ```
 
-This script:
-- creates **Halifax Azan Trigger** (smart home) and **Halifax Azan** (custom, invocation name "halifax azan") in your developer account;
-- points both skills at the Lambdas and builds the interaction model (en-CA and en-US);
-- enables the custom skill for testing on your account;
-- copies the smart home skill's *Alexa Skill Messaging* credentials into SSM as SecureStrings (needed to send events);
-- configures LWA account linking;
-- redeploys the stack so that **only your two skills** can invoke the Lambdas.
+This creates **Halifax Azan Trigger** (smart home: the virtual sensors) and **Halifax Azan** (custom skill, invocation name "halifax azan") in your developer account, connects them to your Lambdas, sets up account linking and locks the Lambdas to your two skills. It takes a few minutes.
 
-At the end it prints three or more **redirect URLs**, which look like
-`https://pitangui.amazon.com/api/skill/link/XXXXXXXX`. You need them in the next step.
+At the end it prints **redirect URLs**, like `https://pitangui.amazon.com/api/skill/link/XXXXXXXX`. Keep them for the next step.
 
-## ☐ 8. Allow the redirect URLs *(console step)*
+## ☐ 11. Allow the redirect URLs
 
-1. Back on <https://developer.amazon.com/loginwithamazon/console/site/lwa/overview.html>, open the **Halifax Azan** profile.
-2. Click the gear icon, then **Web Settings**, then **Edit**.
-3. Under **Allowed Return URLs**, add **each** redirect URL printed in step 7: `pitangui…`, `layla…` and `alexa.amazon.co.jp…`. Click **Add Another** for each one.
-4. Leave **Allowed Origins** empty and click **Save**.
+1. Back on the Login with Amazon page, open the **Halifax Azan** profile → gear icon → **Web Settings** → **Edit**.
+2. Under **Allowed Return URLs**, add **every** URL from step 10 (`pitangui…`, `layla…`, `alexa.amazon.co.jp…`), clicking **Add Another** between them.
+3. Leave Allowed Origins empty. **Save**.
 
-## ☐ 9. Create today's schedules now
+## ☐ 12. Link the skill in the Alexa app
 
-The scheduler normally runs at 00:05. Run it once by hand so today's remaining prayers are scheduled:
+1. Alexa app → **More → Skills & Games** → scroll down → **Your Skills** → **Dev** tab.
+   You'll see two skills. **Halifax Azan** is already enabled. **Halifax Azan Trigger** says "account linking required"; that's the one to tap.
+2. Tap **Halifax Azan Trigger → Enable to Use**, sign in, tap **Allow**. You should see *"successfully linked"*.
+3. Tap **Discover Devices** (or say *"Alexa, discover devices"*).
+4. Under **Devices → All Devices** you should now have **Azan Trigger** and **Fajr Trigger** (contact sensors).
 
-```bash
-scripts/run_scheduler.sh           # creates the remaining prayers for today
-scripts/run_scheduler.sh --list    # shows what is waiting to fire
-```
+   Only one showing? Run `scripts/sync_devices.sh`, fully close the Alexa app (swipe it away), and reopen it.
+5. Check the custom skill by voice on any speaker: *"Alexa, ask halifax azan to play azan"*. Say *"Alexa, stop"* to end it.
 
-## ☐ 10. Link the smart home skill in the Alexa app
+---
 
-1. Open the **Alexa** app on your phone and tap **More**, then **Skills & Games**.
-2. Scroll to the bottom, tap **Your Skills**, then the **Dev** tab.
-3. Tap **Halifax Azan Trigger**, then **Enable to Use**.
-4. Sign in with your Amazon account and tap **Allow**. You should see *"Halifax Azan Trigger has been successfully linked."*
-5. Close the page. When prompted, tap **Discover Devices**. If you aren't prompted, go to **Devices**, tap **+**, then **Add Device**, **Other**, then **Discover Devices**.
-6. **Azan Trigger** appears as a contact sensor under **Devices**, then **All Devices**.
+# Part E: Routines (which speaker plays what)
 
-The **Halifax Azan** custom skill is already enabled for you, because step 7 turned on development testing. Check it from any Echo:
+## ☐ 13. Plan your routines
 
-> "Alexa, ask halifax azan to play azan"
+A routine plays on **one** speaker (its "Hear Alexa from" device), so you make **one routine per speaker per sensor**:
 
-## ☐ 11. Create the routines
-
-There are **two sensors**, so Fajr can play on different speakers from the rest of the day:
-
-| Sensor | Opens at | Plays via | Works on |
+| Sensor | Prayers | Phrase in the routine | Speakers it works on |
 |---|---|---|---|
-| **Azan Trigger** | Dhuhr, Asr, Maghrib, Isha | spoken-reply audio (SSML, at most 240 s) | Echo **and** Sonos/other Alexa-built-in speakers |
-| **Fajr Trigger** | Fajr only | stream (AudioPlayer, any length) | **Echo devices** (Alexa built into Sonos can't play skill streams) |
+| **Azan Trigger** | Dhuhr, Asr, Maghrib, Isha | `ask halifax azan to play azan` | Echo **and** Sonos / other Alexa-built-in speakers |
+| **Fajr Trigger** | Fajr | `ask halifax azan to play fajr azan` | **Echo devices only** (Sonos can't play the long Fajr stream) |
 
-A routine's custom action plays on the one device in **From**, and skill audio can't play on speaker groups. So make **one routine per device per sensor**.
+Write your list before you start. Example for a house with 3 speakers:
 
-For each device:
+| Routine name | When | Hear Alexa from |
+|---|---|---|
+| Azan Kitchen Echo | Azan Trigger opens | Kitchen Echo |
+| Azan Living Sonos | Azan Trigger opens | Living Room Sonos |
+| Azan Bedroom Echo | Azan Trigger opens | Bedroom Echo |
+| Fajr Bedroom Echo | **Fajr Trigger** opens | Bedroom Echo |
 
-1. Alexa app: tap **More**, then **Routines**, then **+**.
-2. **Name:** e.g. `Azan Living Room` or `Fajr Bedroom`. Routine names can't contain dashes.
-3. **When this happens**, then **Smart Home**, then **Azan Trigger** *or* **Fajr Trigger**, then choose **Opens**.
-4. **Add action**, then **Custom**:
-   - for Azan Trigger, type `ask halifax azan to play azan`
-   - for Fajr Trigger, type `ask halifax azan to play fajr azan`
-5. *(Optional)* **Add action**, then **Volume**, set it, and drag it **above** the custom action.
-6. **From**: pick the device.
-7. **Save**.
+- **Routine names can't contain dashes.**
+- **Stereo pairs** (e.g. two Sonos as a pair) count as one speaker: make one routine for the pair.
+- Speaker **groups** don't work for skill audio; use one routine per speaker.
 
-Example: Azan Trigger on every speaker in the house, and Fajr Trigger only on the bedroom Echo.
+## ☐ 14. Create each routine
 
-If you add a new sensor or don't see one, say *"Alexa, discover devices."*
+In the Alexa app: **More → Routines → +**
 
-## ☐ 12. Test
+1. **Name:** e.g. `Azan Kitchen Echo`.
+2. **When:** **Add an event → Smart Home → Azan Trigger** (or **Fajr Trigger**) **→ Opens**.
+3. **Alexa will:**
+   - **Add action → Volume** → choose a level (start around 6–8; a TV soundbar may need more).
+   - **Add action → Custom** → type the phrase from the table exactly, e.g. `ask halifax azan to play azan`.
+   - Make sure **Volume is above the Custom action** (drag the ☰ handle), so the volume is set before playback.
+4. **Hear Alexa from:** pick the one speaker.
+5. **Save / Finish**.
 
-Tests play a short **iPhone notification ping** (`audio/test.mp3`) on the speakers, not the full adhan:
+**Shortcut:** after making the first one, you can ask Alexa+ in the app: *Copy my routine "Azan Kitchen Echo". Name the copy "Azan Living Sonos" and change "Hear Alexa from" to Living Room Sonos. Keep the trigger, actions and volume the same.* Then open each copy and check the **When** and **Hear Alexa from** lines, because copies sometimes keep the old values.
+
+## ☐ 15. Schedule today
+
+The nightly job runs at 00:05; run it once now so today's remaining prayers are scheduled:
 
 ```bash
-.venv/bin/python scripts/test_now.py                  # Azan Trigger routines: every speaker should ping
-.venv/bin/python scripts/test_now.py --prayer fajr    # Fajr Trigger routines: Echo Dot should ping
-.venv/bin/python scripts/test_now.py --real-azan      # play the real adhan instead
+scripts/run_scheduler.sh
+scripts/run_scheduler.sh --list
 ```
 
-The ping overrides the routine's phrase for 2 minutes after a test, so the Fajr routine also pings rather than playing Fajr. If nothing plays, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+---
+
+# Part F: Test
+
+Tests play a **short beep/ping**, not the full adhan.
+
+## ☐ 16. Test every routine at once
+
+```bash
+.venv/bin/python scripts/test_now.py                 # Azan Trigger: every Azan routine should ping
+.venv/bin/python scripts/test_now.py --prayer fajr   # Fajr Trigger: only your Fajr speaker(s)
+```
+
+If a speaker on the Fajr list pings at the first test, or nothing pings at the second, that routine's **When** is on the wrong sensor.
+
+## ☐ 17. Test one speaker at a time
+
+```bash
+scripts/test_window.sh          # for 10 minutes, every routine plays the ping
+```
+
+Then in the Alexa app open each routine and tap **▶ (play)**. Only its speaker should ping. End early with `scripts/test_window.sh off`.
+
+To hear the real adhan instead: `.venv/bin/python scripts/test_now.py --real-azan` (say *"Alexa, stop"* to end it).
+
+**You're done.** From now on it runs by itself every day. If something doesn't play, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ---
 
@@ -199,31 +279,29 @@ The ping overrides the routine's phrase for 2 minutes after a test, so the Fajr 
 
 | Task | Command |
 |---|---|
-| See today's times without creating anything | `scripts/dry_run.sh` |
-| What is scheduled right now | `scripts/run_scheduler.sh --list` |
-| Re-run today's scheduling (safe to repeat) | `scripts/run_scheduler.sh` |
-| Ping every speaker now | `.venv/bin/python scripts/test_now.py` (add `--prayer fajr` or `--real-azan`) |
-| Replace a recording | `scripts/convert_audio.sh …` then `scripts/upload_audio.sh` |
+| See today's times without changing anything | `scripts/dry_run.sh` |
+| What's scheduled right now | `scripts/run_scheduler.sh --list` |
+| Re-create today's schedules (safe to repeat) | `scripts/run_scheduler.sh` |
+| Ping every speaker | `.venv/bin/python scripts/test_now.py` (add `--prayer fajr` or `--real-azan`) |
+| Test speakers one by one | `scripts/test_window.sh` |
+| Change city/method/offsets | edit `config.env`, check with `scripts/dry_run.sh`, then `scripts/deploy.sh` |
+| Replace a recording | `scripts/convert_audio.sh <file> azan1` then `scripts/upload_audio.sh` |
+| Get updates from GitHub | `git pull && scripts/deploy.sh` |
+| Sensor missing in the Alexa app | `scripts/sync_devices.sh`, then reopen the app |
 | Trigger logs | `sam logs -n TriggerFunction --stack-name halifax-azan --region us-east-1 --tail` |
-| Run unit tests | `.venv/bin/python -m pytest -q` |
 
-### Prayer-time settings
+## Known limits
 
-The defaults are Halifax, Canada, **method 2 (ISNA)** and **school 0 (standard/Shafi'i Asr)**. These were checked against Ummah Masjid's 2025 timetable: every prayer's start time matched within 0–2 minutes, with no offsets needed. To change them:
-
-```bash
-AZAN_METHOD=2 AZAN_SCHOOL=1 scripts/deploy.sh              # e.g. Hanafi Asr
-AZAN_TUNE="0,0,0,0,2,0,0,0,0" scripts/deploy.sh            # +2 min on Asr (Imsak,Fajr,Sunrise,Dhuhr,Asr,Maghrib,Sunset,Isha,Midnight)
-AZAN_CITY=Dartmouth scripts/deploy.sh
-```
-
-Preview first with the same variables, e.g. `AZAN_SCHOOL=1 scripts/dry_run.sh`.
+- **Only your account:** the skills are private development skills. Speakers on another Amazon account need their own copy of this setup.
+- **Sonos / Alexa-built-in speakers** can't play skill streams, so they get the adhan as a spoken-reply clip (max 240 s) and can't play Fajr if your Fajr recording is longer.
+- **TV soundbars** (e.g. Sonos Arc) in standby can stay silent; see TROUBLESHOOTING.md.
+- **No internet or AWS outage at 00:05** means no adhan that day; run `scripts/run_scheduler.sh` by hand.
 
 ### Time zone and DST
 
-- The daily job runs at **00:05 America/Halifax**. It uses an EventBridge Scheduler cron with a time zone, so it follows AST/ADT automatically.
-- Each prayer becomes a one-time `at(YYYY-MM-DDTHH:MM:00)` schedule with `ScheduleExpressionTimezone = America/Halifax`. AWS converts it to UTC for that specific date. The changeover days (2nd Sunday in March, 1st Sunday in November) are covered by unit tests.
-- "Today" is always worked out in Halifax time, never UTC.
+- The daily job runs at **00:05 in your time zone**. It uses an EventBridge Scheduler cron with a time zone, so it follows AST/ADT automatically.
+- Each prayer becomes a one-time `at(YYYY-MM-DDTHH:MM:00)` schedule with `ScheduleExpressionTimezone = <your time zone>`. AWS converts it to UTC for that specific date. The changeover days (2nd Sunday in March, 1st Sunday in November) are covered by unit tests.
+- "Today" is always worked out in your local time, never UTC.
 - Schedules delete themselves after they run (`ActionAfterCompletion = DELETE`).
 
 ---
@@ -244,7 +322,7 @@ Everything is designed to stay inside the AWS **free tier**:
 | CloudWatch Logs | small, 14-day retention | 5 GB/month |
 
 **Cost risks to know about:**
-1. **The audio URL is public.** Alexa needs a public HTTPS URL, so anyone who learns your CloudFront URL could download the MP3s. At 48 kbps a 3-minute azan is about 1 MB, so it would take about a million downloads in a month to pass the free tier. Set a `BUDGET_EMAIL` (step 4) to be told if that ever happens.
+1. **The audio URL is public.** Alexa needs a public HTTPS URL, so anyone who learns your CloudFront URL could download the MP3s. At 48 kbps a 3-minute azan is about 1 MB, so it would take about a million downloads in a month to pass the free tier. Set a `BUDGET_EMAIL` (step 6) to be told if that ever happens.
 2. **Calling Aladhan with a bad city** makes the scheduler fail. It never loops, so it costs nothing, but there's no azan that day. Check the logs, or run `scripts/dry_run.sh`.
 3. **S3 after the first 12 months** costs fractions of a cent.
 4. If you ever switch DynamoDB to on-demand, or raise memory or timeouts a lot, check the pricing again.

@@ -33,6 +33,8 @@ sam logs -n SchedulerFunction  --stack-name halifax-azan --region us-east-1 --st
 
 Device discovered but the routine trigger is missing? Close and reopen the Alexa app, then look under **When this happens**, then **Smart Home**, then **Azan Trigger**, and pick the **Opens** trigger.
 
+**Fajr Trigger (or another new sensor) is missing but Azan Trigger is there:** run `scripts/sync_devices.sh`, then fully close and reopen the Alexa app.
+
 ## 2. Account linking fails
 
 The symptom is *"Unable to link Halifax Azan Trigger at this time"*, or a Login with Amazon error page.
@@ -74,7 +76,8 @@ Work through these in order:
 7. **Speaker groups.** Skill audio can't play on multi-room music groups. Use one routine per Echo; see SETUP step 11.
 8. **Do Not Disturb** stops routines from speaking or playing on some devices. Check **Devices**, then the Echo, then **Do Not Disturb**, and its schedule. Fajr is often inside a DND window.
 9. **Volume.** Add a **Volume** action before the custom action.
-10. **Echo Show / Echo Spot:** the screen may show "Halifax Azan" briefly. That's normal.
+10. **TV soundbars (e.g. Sonos Arc) stay silent** while other speakers play. The skill log shows the request and reply, but nothing is heard. Things to try: stand at the soundbar and say *"Alexa, ask halifax azan to play azan"*; raise the routine's volume; in the Sonos app turn off **TV Autoplay** for the soundbar; unplug it for 10 seconds. A soundbar in TV standby may also clip very short sounds, so judge it with the real adhan (`test_now.py --real-azan`), not only the test ping.
+11. **Echo Show / Echo Spot:** the screen may show "Halifax Azan" briefly. That's normal.
 
 ## 4. Kids Mode (Amazon Kids / FreeTime)
 

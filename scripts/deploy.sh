@@ -6,6 +6,8 @@
 #   AZAN_CITY, AZAN_COUNTRY, AZAN_TIMEZONE, AZAN_METHOD, AZAN_SCHOOL, AZAN_TUNE, BUDGET_EMAIL
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Load saved settings (city, method, ...) if present
+[[ -f config.env ]] && set -a && source config.env && set +a
 
 overrides=()
 if [[ -f .skills.json ]]; then
