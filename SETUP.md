@@ -163,7 +163,7 @@ It takes 3–5 minutes (the first run can take up to 10, mostly CloudFront) and 
 
 Recommended: uncomment `BUDGET_EMAIL` in `config.env` and deploy again, to get an email if AWS ever charges more than $1 in a month.
 
-> ✅ **It worked if** the last lines include `Successfully created/updated stack - halifax-azan in us-east-1`. (If you set a budget email, AWS sends a confirmation email; click the link in it.)
+> ✅ **It worked if** the last lines include `Successfully created/updated stack - halifax-azan in us-east-1`. (The budget alert needs no confirmation. Note it covers your **whole AWS account**, so other things you run there, like a Route 53 domain at $0.50/month, count toward the $1.)
 
 ## ☐ 8. Add your recordings
 
