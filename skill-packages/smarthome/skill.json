@@ -12,7 +12,9 @@
             "azan",
             "adhan",
             "prayer"
-          ]
+          ],
+          "smallIconUri": "${AudioBaseUrl}/branding/icon-108.png",
+          "largeIconUri": "${AudioBaseUrl}/branding/icon-512.png"
         },
         "en-US": {
           "name": "Halifax Azan Trigger",
@@ -23,7 +25,9 @@
             "azan",
             "adhan",
             "prayer"
-          ]
+          ],
+          "smallIconUri": "${AudioBaseUrl}/branding/icon-108.png",
+          "largeIconUri": "${AudioBaseUrl}/branding/icon-512.png"
         }
       },
       "isAvailableWorldwide": false,

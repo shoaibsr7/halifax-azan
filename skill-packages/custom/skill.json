@@ -14,7 +14,9 @@
           "keywords": [
             "azan",
             "adhan"
-          ]
+          ],
+          "smallIconUri": "${AudioBaseUrl}/branding/icon-108.png",
+          "largeIconUri": "${AudioBaseUrl}/branding/icon-512.png"
         },
         "en-US": {
           "name": "Halifax Azan",
@@ -27,7 +29,9 @@
           "keywords": [
             "azan",
             "adhan"
-          ]
+          ],
+          "smallIconUri": "${AudioBaseUrl}/branding/icon-108.png",
+          "largeIconUri": "${AudioBaseUrl}/branding/icon-512.png"
         }
       },
       "isAvailableWorldwide": false,

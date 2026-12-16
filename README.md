@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/icon-512.png" width="160" alt="Halifax Azan logo"></p>
+
 # Halifax Azan
 
 Self-hosted azan on Alexa/Echo devices at the five daily prayer times. It uses no third-party azan apps: just your own AWS account, your own Amazon developer account and your own recordings.

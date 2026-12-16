@@ -21,6 +21,12 @@ for f in "${FILES[@]}"; do
     --content-type audio/mpeg --cache-control "public, max-age=86400" --only-show-errors
 done
 
+# Skill icons (shown in the Alexa app)
+for icon in icon-108 icon-512; do
+  aws s3 cp --region $REGION "branding/$icon.png" "s3://$BUCKET/branding/$icon.png" \
+    --content-type image/png --cache-control "public, max-age=86400" --only-show-errors
+done
+
 aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" \
   --query 'Invalidation.Id' --output text >/dev/null
 echo "Uploaded. Alexa will stream:"
