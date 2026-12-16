@@ -10,6 +10,8 @@ Put **your own** recordings here. This project never downloads azan audio from t
 
 **How the rotation works.** Consecutive prayers alternate between the two recordings, and the pattern shifts by one each day. Over time, each recording plays at every prayer equally often. You can use more than two: name them azan3.mp3 and so on, list them in `AZAN_FILES` in template.yaml, and add them to `FILES` in scripts/upload_audio.sh.
 
+**Length limit:** `azan1.mp3` and `azan2.mp3` play as spoken-reply audio so they work on Sonos, which means each must be **240 seconds or shorter**. `fajr.mp3` streams, so it can be any length, but it needs an Echo.
+
 MP3s are git-ignored, so they're never committed.
 
 ## Convert to an Alexa-friendly MP3 (mono, 24 kHz, 48 kbps)

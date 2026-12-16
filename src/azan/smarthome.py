@@ -1,5 +1,5 @@
 """Alexa Smart Home skill endpoint: Discovery, AcceptGrant and ReportState for one
-virtual contact sensor called "Azan Trigger"."""
+virtual contact sensors: "Azan Trigger" and "Fajr Trigger"."""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,7 @@ import logging
 import uuid
 
 from . import alexa_events, tokens
-from .config import SENSOR_ENDPOINT_ID
+from .config import SENSORS
 from .store import StateStore
 
 log = logging.getLogger()
@@ -37,7 +37,7 @@ def handle_discovery(directive: dict) -> dict:
     return {
         "event": {
             "header": _header("Alexa.Discovery", "Discover.Response"),
-            "payload": {"endpoints": [alexa_events.sensor_endpoint()]},
+            "payload": {"endpoints": alexa_events.all_sensor_endpoints()},
         }
     }
 
@@ -60,13 +60,14 @@ def handle_accept_grant(directive: dict, store, creds_loader, post) -> dict:
 
 def handle_report_state(directive: dict, store) -> dict:
     endpoint = directive.get("endpoint", {})
-    if endpoint.get("endpointId") != SENSOR_ENDPOINT_ID:
+    endpoint_id = endpoint.get("endpointId")
+    if endpoint_id not in SENSORS:
         return error_response("NO_SUCH_ENDPOINT", "Unknown endpoint", directive)
-    state = store.get_sensor_state()
+    state = store.get_sensor_state(endpoint_id)
     return {
         "event": {
             "header": _header("Alexa", "StateReport", directive.get("header", {}).get("correlationToken")),
-            "endpoint": {"scope": endpoint.get("scope"), "endpointId": SENSOR_ENDPOINT_ID},
+            "endpoint": {"scope": endpoint.get("scope"), "endpointId": endpoint_id},
             "payload": {},
         },
         "context": {"properties": [alexa_events.detection_property(state), alexa_events.connectivity_property()]},

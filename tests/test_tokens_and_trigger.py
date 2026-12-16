@@ -138,8 +138,9 @@ def test_trigger_sends_detected_then_resets(fake_store, monkeypatch):
     states = [b["event"]["payload"]["change"]["properties"][0]["value"] for _, b, _ in gw.sent]
     assert states == ["DETECTED", "NOT_DETECTED"]
     assert sleeps == [30]
-    assert store.sensor_history == ["DETECTED", "NOT_DETECTED"]
-    assert store.last["prayer"] == "Fajr" and result["prayer"] == "Fajr"
+    assert store.sensor_history == [("fajr-trigger", "DETECTED"), ("fajr-trigger", "NOT_DETECTED")]
+    assert {b["event"]["endpoint"]["endpointId"] for _, b, _ in gw.sent} == {"fajr-trigger"}
+    assert store.last["prayer"] == "Fajr" and result["prayer"] == "Fajr" and result["sensor"] == "fajr-trigger"
     assert gw.sent[0][0] == "https://api.amazonalexa.com/v3/events" and gw.sent[0][2] == "TOK"
 
 
@@ -182,3 +183,14 @@ def test_trigger_other_gateway_errors_propagate(fake_store):
         trigger.run({"prayer": "Asr"}, store=fake_store(), token_getter=lambda s, force_refresh=False: "T",
                     post=Gateway([500]), sleep=lambda s: None)
     assert exc.value.status == 500
+
+
+@pytest.mark.parametrize("prayer", ["Dhuhr", "Asr", "Maghrib", "Isha"])
+def test_other_prayers_use_azan_trigger_sensor(fake_store, prayer):
+    gw = Gateway()
+    trigger.run({"prayer": prayer}, store=fake_store(), token_getter=lambda s, force_refresh=False: "T", post=gw, sleep=lambda s: None)
+    assert {b["event"]["endpoint"]["endpointId"] for _, b, _ in gw.sent} == {"azan-trigger"}
+
+
+def test_change_report_for_fajr_endpoint():
+    assert alexa_events.change_report("T", "DETECTED", endpoint_id="fajr-trigger")["event"]["endpoint"]["endpointId"] == "fajr-trigger"

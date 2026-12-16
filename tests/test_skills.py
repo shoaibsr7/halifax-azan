@@ -20,15 +20,24 @@ def directive(namespace, name, payload=None, endpoint=None):
 
 
 # ------------------------------------------------------------------ smart home
-def test_discovery_returns_single_contact_sensor():
+def test_discovery_returns_azan_and_fajr_sensors():
     resp = smarthome.route(directive("Alexa.Discovery", "Discover", {"scope": {"type": "BearerToken", "token": "t"}}))
     ev = resp["event"]
     assert ev["header"]["name"] == "Discover.Response"
-    (endpoint,) = ev["payload"]["endpoints"]
-    assert endpoint["friendlyName"] == "Azan Trigger"
-    assert endpoint["displayCategories"] == ["CONTACT_SENSOR"]
-    cs = next(c for c in endpoint["capabilities"] if c["interface"] == "Alexa.ContactSensor")
-    assert cs["properties"]["proactivelyReported"] is True and cs["properties"]["retrievable"] is True
+    endpoints = {e["endpointId"]: e for e in ev["payload"]["endpoints"]}
+    assert {k: e["friendlyName"] for k, e in endpoints.items()} == {"azan-trigger": "Azan Trigger", "fajr-trigger": "Fajr Trigger"}
+    for endpoint in endpoints.values():
+        assert endpoint["displayCategories"] == ["CONTACT_SENSOR"]
+        cs = next(c for c in endpoint["capabilities"] if c["interface"] == "Alexa.ContactSensor")
+        assert cs["properties"]["proactivelyReported"] is True and cs["properties"]["retrievable"] is True
+
+
+def test_report_state_for_fajr_sensor(fake_store):
+    store = fake_store()
+    store.sensors["fajr-trigger"] = "DETECTED"
+    resp = smarthome.route(directive("Alexa", "ReportState", endpoint={"endpointId": "fajr-trigger"}), store=store)
+    assert resp["event"]["endpoint"]["endpointId"] == "fajr-trigger"
+    assert resp["context"]["properties"][0]["value"] == "DETECTED"
 
 
 def test_accept_grant_exchanges_code_and_stores_tokens(fake_store):
@@ -231,3 +240,20 @@ def test_resume_keeps_the_same_rotated_file(audio_env, fake_store):
     req["context"]["AudioPlayer"] = {"token": "azan:asr:azan2.mp3:123", "offsetInMilliseconds": 900}
     stream = skill.route(req, store=fake_store())["response"]["directives"][0]["audioItem"]["stream"]
     assert stream["url"].endswith("/azan2.mp3") and stream["offsetInMilliseconds"] == 900
+
+
+def test_ssml_mode_plays_through_speech_channel(audio_env, monkeypatch, fake_store):
+    monkeypatch.setenv("AUDIO_MODE", "ssml")
+    monkeypatch.delenv("FAJR_AUDIO_MODE", raising=False)
+    resp = skill.route(intent_request("PlayAzanIntent", "fajr"), store=fake_store())["response"]
+    assert resp["outputSpeech"] == {"type": "SSML", "ssml": '<speak><audio src="https://d123.cloudfront.net/fajr.mp3"/></speak>'}
+    assert "directives" not in resp and resp["shouldEndSession"] is True
+
+
+def test_fajr_streams_while_others_use_ssml(audio_env, monkeypatch, fake_store):
+    monkeypatch.setenv("AUDIO_MODE", "ssml")
+    monkeypatch.setenv("FAJR_AUDIO_MODE", "audioplayer")
+    fajr = skill.route(intent_request("PlayAzanIntent", "fajr"), store=fake_store())
+    assert played_url(fajr).endswith("/fajr.mp3")                       # AudioPlayer stream
+    asr = skill.route(intent_request("PlayAzanIntent", "asr"), store=fake_store())["response"]
+    assert asr["outputSpeech"]["type"] == "SSML" and "directives" not in asr

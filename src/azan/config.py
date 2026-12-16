@@ -11,8 +11,17 @@ from dataclasses import dataclass
 # The five daily prayers we schedule. Sunrise, Imsak, Midnight etc. are skipped.
 PRAYERS: tuple[str, ...] = ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
-SENSOR_ENDPOINT_ID = "azan-trigger"
+# Two virtual contact sensors, so Fajr can go to different devices than the
+# other four prayers (e.g. Echo Dot at Fajr, Sonos the rest of the day).
+SENSOR_ENDPOINT_ID = "azan-trigger"          # Dhuhr, Asr, Maghrib, Isha
 SENSOR_FRIENDLY_NAME = "Azan Trigger"
+FAJR_ENDPOINT_ID = "fajr-trigger"            # Fajr only
+FAJR_FRIENDLY_NAME = "Fajr Trigger"
+SENSORS = {SENSOR_ENDPOINT_ID: SENSOR_FRIENDLY_NAME, FAJR_ENDPOINT_ID: FAJR_FRIENDLY_NAME}
+
+
+def endpoint_for_prayer(prayer: str) -> str:
+    return FAJR_ENDPOINT_ID if prayer == "Fajr" else SENSOR_ENDPOINT_ID
 
 
 @dataclass(frozen=True)

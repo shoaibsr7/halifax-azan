@@ -70,10 +70,11 @@ Work through these in order:
    - The trigger must be **Azan Trigger, Opens**.
    - The **From** device must be an Echo, not a group.
    - The custom action text must be exactly `ask halifax azan to play azan`.
-6. **Speaker groups.** Skill audio can't play on multi-room music groups. Use one routine per Echo; see SETUP step 11.
-7. **Do Not Disturb** stops routines from speaking or playing on some devices. Check **Devices**, then the Echo, then **Do Not Disturb**, and its schedule. Fajr is often inside a DND window.
-8. **Volume.** Add a **Volume** action before the custom action.
-9. **Echo Show / Echo Spot:** the screen may show "Halifax Azan" briefly. That's normal.
+6. **Sonos / Alexa built into third-party speakers.** These accept the skill but never play its *streams*, so you hear *"Sorry, I'm having trouble…"*. The regular adhan uses spoken-reply audio (`AUDIO_MODE: ssml`), which works there as long as the file is **240 seconds or shorter**. Fajr streams (`FAJR_AUDIO_MODE: audioplayer`), so its routine must use a real Echo.
+7. **Speaker groups.** Skill audio can't play on multi-room music groups. Use one routine per Echo; see SETUP step 11.
+8. **Do Not Disturb** stops routines from speaking or playing on some devices. Check **Devices**, then the Echo, then **Do Not Disturb**, and its schedule. Fajr is often inside a DND window.
+9. **Volume.** Add a **Volume** action before the custom action.
+10. **Echo Show / Echo Spot:** the screen may show "Halifax Azan" briefly. That's normal.
 
 ## 4. Kids Mode (Amazon Kids / FreeTime)
 

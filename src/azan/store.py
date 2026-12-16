@@ -2,7 +2,7 @@
 
 Items:
   pk="tokens"        Alexa event-gateway access/refresh tokens from AcceptGrant
-  pk="sensor"        current detectionState of the virtual contact sensor
+  pk="sensor#<id>"   current detectionState of each virtual contact sensor
   pk="last_trigger"  which prayer fired most recently (read by the custom skill)
 """
 from __future__ import annotations
@@ -46,12 +46,12 @@ class StateStore:
         self.table.delete_item(Key={"pk": "tokens"})
 
     # sensor state -----------------------------------------------------
-    def get_sensor_state(self) -> str:
-        item = self._get("sensor")
+    def get_sensor_state(self, endpoint_id: str = "azan-trigger") -> str:
+        item = self._get(f"sensor#{endpoint_id}")
         return item["state"] if item else "NOT_DETECTED"
 
-    def set_sensor_state(self, state: str, now: float | None = None) -> None:
-        self.table.put_item(Item={"pk": "sensor", "state": state, "updated_at": int(now or time.time())})
+    def set_sensor_state(self, state: str, now: float | None = None, endpoint_id: str = "azan-trigger") -> None:
+        self.table.put_item(Item={"pk": f"sensor#{endpoint_id}", "state": state, "updated_at": int(now or time.time())})
 
     # last trigger -----------------------------------------------------
     def record_trigger(self, prayer: str, now: float | None = None) -> None:

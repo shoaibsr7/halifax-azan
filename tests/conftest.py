@@ -52,6 +52,7 @@ class FakeStore:
     def __init__(self, tokens=None, last=None):
         self.tokens = tokens
         self.sensor = "NOT_DETECTED"
+        self.sensors = {}
         self.sensor_history = []
         self.last = last
         self.deleted = False
@@ -69,12 +70,12 @@ class FakeStore:
         self.tokens = None
         self.deleted = True
 
-    def get_sensor_state(self):
-        return self.sensor
+    def get_sensor_state(self, endpoint_id="azan-trigger"):
+        return self.sensors.get(endpoint_id, self.sensor if endpoint_id == "azan-trigger" else "NOT_DETECTED")
 
-    def set_sensor_state(self, state, now=None):
-        self.sensor = state
-        self.sensor_history.append(state)
+    def set_sensor_state(self, state, now=None, endpoint_id="azan-trigger"):
+        self.sensors[endpoint_id] = state
+        self.sensor_history.append((endpoint_id, state))
 
     def record_trigger(self, prayer, now=None):
         import time

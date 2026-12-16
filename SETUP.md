@@ -152,28 +152,37 @@ The **Halifax Azan** custom skill is already enabled for you, because step 7 tur
 
 > "Alexa, ask halifax azan to play azan"
 
-## ☐ 11. Create the routines (one per Echo)
+## ☐ 11. Create the routines
 
-An Alexa routine's custom action plays on the single device chosen in **From**, and skill audio can't play on multi-room speaker groups. So to hear the azan on several Echos at once, make **one routine per Echo**. They all fire at the same moment.
+There are **two sensors**, so Fajr can play on different speakers from the rest of the day:
 
-For each Echo:
+| Sensor | Opens at | Plays via | Works on |
+|---|---|---|---|
+| **Azan Trigger** | Dhuhr, Asr, Maghrib, Isha | spoken-reply audio (SSML, at most 240 s) | Echo **and** Sonos/other Alexa-built-in speakers |
+| **Fajr Trigger** | Fajr only | stream (AudioPlayer, any length) | **Echo devices** (Alexa built into Sonos can't play skill streams) |
+
+A routine's custom action plays on the one device in **From**, and skill audio can't play on speaker groups. So make **one routine per device per sensor**.
+
+For each device:
 
 1. Alexa app: tap **More**, then **Routines**, then **+**.
-2. **Enter routine name:** `Azan – Kitchen` (or whichever room).
-3. **When this happens**, then **Smart Home**, then **Azan Trigger**, then choose **Opens**. "Opens" is the sensor's *detected* state. Tap **Next** or **Save**.
-4. **Add action**, then **Custom**. Type exactly `ask halifax azan to play azan` and tap **Next**.
-5. *(Optional, recommended)* **Add action**, then **Volume**, set to about 6, and drag it **above** the custom action.
-6. **From**: choose **that** Echo.
-7. Tap **Save**.
+2. **Name:** e.g. `Azan – Sonos Arc` or `Fajr – Echo Dot`.
+3. **When this happens**, then **Smart Home**, then **Azan Trigger** *or* **Fajr Trigger**, then choose **Opens**.
+4. **Add action**, then **Custom**:
+   - for Azan Trigger, type `ask halifax azan to play azan`
+   - for Fajr Trigger, type `ask halifax azan to play fajr azan`
+5. *(Optional)* **Add action**, then **Volume**, set it, and drag it **above** the custom action.
+6. **From**: pick the device.
+7. **Save**.
 
-To copy a routine for the next Echo, open it, tap **⋮**, then **Duplicate**, then change the name and the **From** device.
+Current setup: **Azan Trigger → Sonos Arc**, **Fajr Trigger → Echo Dot (5th gen)**.
 
-One routine plays the right file for every prayer. The trigger records which prayer fired, so at Fajr the skill plays `fajr.mp3`, and at the other four it alternates between `azan1.mp3` and `azan2.mp3`.
+If you add a new sensor or don't see one, say *"Alexa, discover devices."*
 
 ## ☐ 12. Test
 
 ```bash
-.venv/bin/python scripts/test_now.py                  # regular azan, on every Echo with a routine
+.venv/bin/python scripts/test_now.py                  # regular azan (Azan Trigger routines)
 .venv/bin/python scripts/test_now.py --prayer fajr    # Fajr recording
 ```
 

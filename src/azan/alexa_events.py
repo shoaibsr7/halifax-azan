@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Callable
 
-from .config import SENSOR_ENDPOINT_ID, SENSOR_FRIENDLY_NAME
+from .config import SENSOR_ENDPOINT_ID, SENSORS
 
 DEFAULT_EVENT_GATEWAY = "https://api.amazonalexa.com/v3/events"  # North America
 DETECTED, NOT_DETECTED = "DETECTED", "NOT_DETECTED"
@@ -46,13 +46,14 @@ def connectivity_property(now: datetime | None = None) -> dict:
     }
 
 
-def sensor_endpoint() -> dict:
-    """The single virtual device returned by Discovery."""
+def sensor_endpoint(endpoint_id: str = SENSOR_ENDPOINT_ID) -> dict:
+    """One virtual contact sensor returned by Discovery."""
+    which = "Fajr" if endpoint_id != SENSOR_ENDPOINT_ID else "Dhuhr, Asr, Maghrib and Isha"
     return {
-        "endpointId": SENSOR_ENDPOINT_ID,
+        "endpointId": endpoint_id,
         "manufacturerName": "Halifax Azan",
-        "friendlyName": SENSOR_FRIENDLY_NAME,
-        "description": "Virtual sensor that triggers at the five daily prayer times",
+        "friendlyName": SENSORS[endpoint_id],
+        "description": f"Virtual sensor that opens at {which}",
         "displayCategories": ["CONTACT_SENSOR"],
         "additionalAttributes": {"manufacturer": "Halifax Azan", "model": "Virtual Azan Trigger", "softwareVersion": "1.0"},
         "capabilities": [
@@ -73,7 +74,12 @@ def sensor_endpoint() -> dict:
     }
 
 
-def change_report(access_token: str, state: str, now: datetime | None = None, message_id: str | None = None) -> dict:
+def all_sensor_endpoints() -> list[dict]:
+    return [sensor_endpoint(eid) for eid in SENSORS]
+
+
+def change_report(access_token: str, state: str, now: datetime | None = None, message_id: str | None = None,
+                  endpoint_id: str = SENSOR_ENDPOINT_ID) -> dict:
     return {
         "event": {
             "header": {
@@ -84,7 +90,7 @@ def change_report(access_token: str, state: str, now: datetime | None = None, me
             },
             "endpoint": {
                 "scope": {"type": "BearerToken", "token": access_token},
-                "endpointId": SENSOR_ENDPOINT_ID,
+                "endpointId": endpoint_id,
             },
             "payload": {
                 "change": {

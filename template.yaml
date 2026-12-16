@@ -250,10 +250,13 @@ Resources:
     Properties:
       Description: Custom skill "halifax azan" - AudioPlayer playback
       Handler: azan.skill.handler
+      MemorySize: 512   # more CPU: Alexa needs a reply within ~8 s, even on a cold start
       Environment:
         Variables:
           AUDIO_BASE_URL: !Sub "https://${AudioDistribution.DomainName}"
           AZAN_FILES: azan1.mp3,azan2.mp3
+          AUDIO_MODE: ssml          # Dhuhr/Asr/Maghrib/Isha. ssml works on Sonos and Echo (files <= 240 s)
+          FAJR_AUDIO_MODE: audioplayer  # Fajr streams (any length) - needs an Echo, not Sonos
           AZAN_TIMEZONE: !Ref TimeZone
           FAJR_FILE: fajr.mp3
           SKILL_ID: !Ref CustomSkillId

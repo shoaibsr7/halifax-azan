@@ -21,6 +21,12 @@ from zoneinfo import ZoneInfo
 
 from .config import PRAYERS
 
+try:  # load boto3 during Lambda init, not inside the 8-second Alexa response window
+    import boto3
+    from botocore.config import Config
+except ImportError:  # pragma: no cover - boto3 is always present in Lambda
+    boto3 = None
+
 log = logging.getLogger()
 log.setLevel(logging.INFO)
 
@@ -54,10 +60,7 @@ def choose_prayer(event: dict, store=None, now: float | None = None) -> str | No
     if prayer:
         return prayer
     try:
-        if store is None:
-            from .store import StateStore
-
-            store = StateStore()
+        store = store or _default_store()
         last = store.last_trigger()
     except Exception as err:  # noqa: BLE001 - never fail playback because of state lookup
         log.warning("Could not read last trigger: %s", err)
@@ -88,6 +91,24 @@ def choose_file(prayer: str | None, day: date | None = None) -> str:
     return files[(day.toordinal() + position) % len(files)]
 
 
+_store = None
+
+
+def _default_store():
+    """A StateStore with tight timeouts: a slow lookup falls back to a regular azan."""
+    global _store
+    if _store is None:
+        from .store import StateStore
+
+        cfg = Config(connect_timeout=2, read_timeout=2, retries={"max_attempts": 1})
+        _store = StateStore(table=boto3.resource("dynamodb", config=cfg).Table(os.environ["STATE_TABLE"]))
+    return _store
+
+
+if boto3 is not None and os.environ.get("AWS_LAMBDA_FUNCTION_NAME") and os.environ.get("STATE_TABLE"):
+    _default_store()  # warm the client at init time
+
+
 def audio_url(filename: str) -> str:
     return f"{os.environ['AUDIO_BASE_URL'].rstrip('/')}/{filename}"
 
@@ -103,8 +124,21 @@ def _response(directives: list | None = None, speech: str | None = None, end_ses
     return {"version": "1.0", "response": response}
 
 
+SSML_MAX_SECONDS = 240  # Alexa limit for <audio> in one response
+
+
 def play(prayer: str | None, offset_ms: int = 0, filename: str | None = None) -> dict:
     filename = filename or choose_file(prayer)
+    mode = os.environ.get("FAJR_AUDIO_MODE" if prayer == "Fajr" else "AUDIO_MODE", "") \
+        or os.environ.get("AUDIO_MODE", "audioplayer")
+    if mode.lower() == "ssml":
+        # Plays through Alexa's own speech channel: works on devices whose
+        # AudioPlayer support is unreliable (e.g. Sonos with Alexa built in).
+        # Files must be <= 240 s, MP3, 48 kbps, 24 kHz.
+        return {"version": "1.0", "response": {
+            "outputSpeech": {"type": "SSML", "ssml": f'<speak><audio src="{audio_url(filename)}"/></speak>'},
+            "shouldEndSession": True,
+        }}
     token = f"azan:{(prayer or 'azan').lower()}:{filename}:{int(time.time())}"
     return _response([{
         "type": "AudioPlayer.Play",
@@ -171,5 +205,11 @@ def route(event: dict, store=None) -> dict:
 
 def handler(event, context):
     request = event.get("request", {})
+    system = (event.get("context") or {}).get("System") or {}
     log.info("Request: %s %s", request.get("type"), (request.get("intent") or {}).get("name", ""))
-    return route(event)
+    log.info("Device interfaces: %s | locale=%s | error=%s",
+             json.dumps(sorted(((system.get("device") or {}).get("supportedInterfaces") or {}).keys())),
+             request.get("locale"), json.dumps(request.get("error") or request.get("cause")))
+    response = route(event)
+    log.info("Response: %s", json.dumps(response)[:600])
+    return response
