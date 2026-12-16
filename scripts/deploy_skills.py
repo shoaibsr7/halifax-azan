@@ -195,7 +195,10 @@ def main() -> None:
             del request, lwa_secret
         info = smapi("get-account-linking-info", "-s", sh_id, "-g", "development").get("accountLinkingResponse", {})
         print("Account linking configured. Make sure these are in your LWA security profile's 'Allowed Return URLs':")
-        for url in info.get("redirectUrls", []):
+        # SMAPI may omit redirectUrls; they always follow this pattern per vendor.
+        urls = info.get("redirectUrls") or [f"https://{host}/api/skill/link/{state['vendorId']}"
+                                            for host in ("pitangui.amazon.com", "layla.amazon.com", "alexa.amazon.co.jp")]
+        for url in urls:
             print(f"   {url}")
     else:
         print(f"SKIPPED account linking: {args.ssm_prefix}/lwa/client_id and client_secret are not in SSM yet.\n"

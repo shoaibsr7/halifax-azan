@@ -37,9 +37,11 @@ Device discovered but the routine trigger is missing? Close and reopen the Alexa
 
 The symptom is *"Unable to link Halifax Azan Trigger at this time"*, or a Login with Amazon error page.
 
-1. **Redirect URLs.** Every URL printed by `deploy_skills.py` (`pitangui…`, `layla…`, `alexa.amazon.co.jp…`) must be in the security profile's **Web Settings**, then **Allowed Return URLs**, with no trailing spaces. To see them again:
-   ```bash
-   ask smapi get-account-linking-info -s "$(python3 -c 'import json;print(json.load(open(".skills.json"))["smarthomeSkillId"])')" -g development
+1. **Redirect URLs.** The security profile's **Web Settings**, then **Allowed Return URLs**, must contain all three of these, with no trailing spaces. `<vendorId>` is in `.skills.json`:
+   ```
+   https://pitangui.amazon.com/api/skill/link/<vendorId>
+   https://layla.amazon.com/api/skill/link/<vendorId>
+   https://alexa.amazon.co.jp/api/skill/link/<vendorId>
    ```
 2. **Wrong client ID or secret.** Re-run `scripts/store_lwa_secret.sh` with the values from the LWA console (**Show Client ID and Client Secret**), then `.venv/bin/python scripts/deploy_skills.py`.
 3. **The page logs in but then fails at "AcceptGrant".** Linking itself worked, but swapping the grant code for tokens failed. Check:
