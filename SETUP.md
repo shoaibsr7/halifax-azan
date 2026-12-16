@@ -26,6 +26,25 @@ Custom skill          answers with your recording, served from your private Clou
 
 > **Golden rule:** use the **same Amazon login** for the developer account (step 2) as your speakers use. The skills stay private "development" skills, which only work on the account that created them.
 
+## Before you start: Terminal basics
+
+Most steps are commands you paste into **Terminal**, the Mac's command-line app. You don't need to understand them, just copy them exactly.
+
+1. **Open Terminal:** press **⌘ + Space**, type `Terminal`, press **Return**. A window with a blinking cursor opens.
+2. **Run a command:** copy one gray command box from this guide, paste it into Terminal (**⌘ + V**) and press **Return**. Wait until the prompt (the line ending in `%`) comes back before pasting the next one.
+3. **When a command asks a question,** type the answer and press **Return**. When it asks for a **password**, nothing appears as you type; that's normal. (Your Mac login password is used for installing tools only.)
+4. **Install Homebrew** (the installer the guide uses for other tools). Paste this, press Return, and follow what it prints:
+
+   ```bash
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+
+   At the end it shows **"Next steps"** with two or three commands starting with `echo` and `eval`. **Copy and run those too**, otherwise `brew` won't be found. Then close Terminal and open a new window.
+
+> ✅ **It worked if** `brew --version` prints a version number, like `Homebrew 4.x.x`.
+
+5. **If something goes wrong,** read the last few lines it printed (they usually say what's missing), then check [TROUBLESHOOTING.md](TROUBLESHOOTING.md). Running a step again is safe; every script in this guide can be re-run.
+
 ---
 
 # Part A: Accounts
@@ -38,6 +57,8 @@ Custom skill          answers with your recording, served from your private Clou
    - Permissions: **Attach policies directly → AdministratorAccess** (needed to create the stack; you can tighten it later).
 3. Open the new user → **Security credentials → Create access key → Command Line Interface (CLI)**. Keep the window open for step 3.
 
+> ✅ **It worked if** you see an **Access key** and a **Secret access key** on screen. Don't close this page until step 3 is done; the secret is only shown once.
+
 > **Never share an access key**: not in chat, email, screenshots or code. If it's ever exposed, delete it in IAM and create a new one.
 
 ## ☐ 2. Amazon developer account
@@ -45,6 +66,8 @@ Custom skill          answers with your recording, served from your private Clou
 1. Go to <https://developer.amazon.com> and click **Sign in**.
 2. Use the **same Amazon login as your speakers**.
 3. If asked, complete the developer profile and accept the terms. It's free.
+
+> ✅ **It worked if** you land on the **Amazon Developer** dashboard and your name is in the top-right corner.
 
 ---
 
@@ -72,6 +95,8 @@ Paste the **Access key ID** and **Secret access key** when asked (in your own te
 aws sts get-caller-identity
 ```
 
+> ✅ **It worked if** it prints three lines: `UserId`, `Account` (a 12-digit number) and `Arn` ending in `user/azan-admin`. Also check the other tools: `sam --version`, `ask --version` and `ffmpeg -version` each print a version.
+
 ## ☐ 4. Get the code
 
 Accept the GitHub invite (from your email or <https://github.com/notifications>), then:
@@ -86,6 +111,8 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 The tests should all pass. **Every command below is run from this `halifax-azan` folder.**
 
+> ✅ **It worked if** the last line says something like `99 passed` with **no** `failed`. Every later command assumes Terminal is in this folder; if you open a new window, run `cd ~/Codes/halifax-azan` first.
+
 ## ☐ 5. Sign the ASK CLI in to your developer account
 
 ```bash
@@ -95,6 +122,8 @@ ask configure
 - Profile name: press Enter for `default`.
 - A browser opens: sign in with your **developer account** (step 2) and click **Allow**.
 - **"Do you want to link your AWS account in order to host your Alexa skills?"** → **No**.
+
+> ✅ **It worked if** the browser says you can close the window, and Terminal prints a message that the profile was set up / initialized successfully.
 
 ---
 
@@ -122,6 +151,8 @@ Re-run `scripts/dry_run.sh` until it matches. Also check a DST day, e.g. `script
 
 `config.env` is private to your computer (not in git) and is used by every deploy.
 
+> ✅ **It worked if** `scripts/dry_run.sh` prints a heading with **your city**, then a table with Fajr, Dhuhr, Asr, Maghrib and Isha, each with a local time that matches your masjid within a couple of minutes.
+
 ## ☐ 7. Deploy to AWS
 
 ```bash
@@ -131,6 +162,8 @@ scripts/deploy.sh
 It takes 3–5 minutes (the first run can take up to 10, mostly CloudFront) and creates everything in **us-east-1**: 4 Lambdas, a DynamoDB table, a private S3 bucket behind CloudFront, the nightly 00:05 schedule and IAM roles.
 
 Recommended: uncomment `BUDGET_EMAIL` in `config.env` and deploy again, to get an email if AWS ever charges more than $1 in a month.
+
+> ✅ **It worked if** the last lines include `Successfully created/updated stack - halifax-azan in us-east-1`. (If you set a budget email, AWS sends a confirmation email; click the link in it.)
 
 ## ☐ 8. Add your recordings
 
@@ -143,9 +176,18 @@ scripts/upload_audio.sh
 
 The upload ends with `HTTPS check ... -> 200` for every file. A short test beep (`test.mp3`) is created automatically; to use your own test sound, run `scripts/convert_audio.sh <file> test` before uploading.
 
-- `azan1` and `azan2` must be **under 240 seconds** (Alexa's limit for the playback method that also works on Sonos). Trim longer ones first.
+- `azan1` and `azan2` must be **under 240 seconds** (Alexa's limit for the playback method that also works on Sonos). Each convert prints the length, and warns if it's too long. **To shorten one,** add a maximum length in seconds as a third word; it cuts the end with a gentle 4-second fade-out:
+
+  ```bash
+  scripts/convert_audio.sh "/path/to/adhan one.mp3" azan1 235
+  ```
+
+  Listen to the result (`open audio/azan1.mp3`). If the cut lands mid-phrase, try a slightly different number.
+- **Tip for file paths:** instead of typing a path, drag the file from Finder into the Terminal window; it pastes the full path. Keep the quotes around paths with spaces.
 - `fajr` can be any length, but it only plays on **Echo** devices (see step 13).
 - Only use recordings you have the right to use. They're never committed to git.
+
+> ✅ **It worked if** each convert prints `Wrote ... (NNNs)` with no warning, and the upload ends with `HTTPS check fajr.mp3 -> 200`, `azan1.mp3 -> 200`, `azan2.mp3 -> 200` and `test.mp3 -> 200`.
 
 ---
 
@@ -169,6 +211,8 @@ Account linking needs this, and Amazon has no API for it, so it's a few clicks:
 
 > **Never paste the client secret anywhere else** (chat, screenshot, file). If it leaks, create a new security profile and run the script again.
 
+> ✅ **It worked if** the script prints `Stored /halifax-azan/lwa/client_id and /halifax-azan/lwa/client_secret (SecureString).`
+
 ## ☐ 10. Create both skills
 
 ```bash
@@ -179,11 +223,15 @@ This creates **Halifax Azan Trigger** (smart home: the virtual sensors) and **Ha
 
 At the end it prints **redirect URLs**, like `https://pitangui.amazon.com/api/skill/link/XXXXXXXX`. Keep them for the next step.
 
+> ✅ **It worked if** it prints `Account linking configured`, a list of 3 URLs, then `Done.` with two skill IDs (`amzn1.ask.skill...`). If it says `SKIPPED account linking`, step 9's script didn't run; do it and re-run this step. Both skills also now appear at <https://developer.amazon.com/alexa/console/ask>.
+
 ## ☐ 11. Allow the redirect URLs
 
 1. Back on the Login with Amazon page, open the **Halifax Azan** profile → gear icon → **Web Settings** → **Edit**.
 2. Under **Allowed Return URLs**, add **every** URL from step 10 (`pitangui…`, `layla…`, `alexa.amazon.co.jp…`), clicking **Add Another** between them.
 3. Leave Allowed Origins empty. **Save**.
+
+> ✅ **It worked if** the Web Settings page shows all 3 URLs under **Allowed Return URLs**.
 
 ## ☐ 12. Link the skill in the Alexa app
 
@@ -195,6 +243,8 @@ At the end it prints **redirect URLs**, like `https://pitangui.amazon.com/api/sk
 
    Only one showing? Run `scripts/sync_devices.sh`, fully close the Alexa app (swipe it away), and reopen it.
 5. Check the custom skill by voice on any speaker: *"Alexa, ask halifax azan to play azan"*. Say *"Alexa, stop"* to end it.
+
+> ✅ **It worked if** both sensors are listed under **Devices → All Devices**, and the speaker starts playing an adhan when you ask it.
 
 ---
 
@@ -237,6 +287,8 @@ In the Alexa app: **More → Routines → +**
 
 **Shortcut:** after making the first one, you can ask Alexa+ in the app: *Copy my routine "Azan Kitchen Echo". Name the copy "Azan Living Sonos" and change "Hear Alexa from" to Living Room Sonos. Keep the trigger, actions and volume the same.* Then open each copy and check the **When** and **Hear Alexa from** lines, because copies sometimes keep the old values.
 
+> ✅ **It worked if** **More → Routines** lists every routine from your plan, each with its switch **on**, and opening each one shows the right sensor under **When** and the right speaker under **Hear Alexa from**.
+
 ## ☐ 15. Schedule today
 
 The nightly job runs at 00:05; run it once now so today's remaining prayers are scheduled:
@@ -245,6 +297,8 @@ The nightly job runs at 00:05; run it once now so today's remaining prayers are 
 scripts/run_scheduler.sh
 scripts/run_scheduler.sh --list
 ```
+
+> ✅ **It worked if** `--list` shows rows like `azan-20270115-asr | ENABLED`, one for each prayer **still to come today**. Late at night the list can be empty; that's fine, tomorrow's are created at 00:05.
 
 ---
 
@@ -261,6 +315,8 @@ Tests play a **short beep/ping**, not the full adhan.
 
 If a speaker on the Fajr list pings at the first test, or nothing pings at the second, that routine's **When** is on the wrong sensor.
 
+> ✅ **It worked if** Terminal prints `OK: {...}` and, within about 5 seconds, every Azan speaker plays the ping. The Fajr test pings **only** your Fajr speakers.
+
 ## ☐ 17. Test one speaker at a time
 
 ```bash
@@ -268,6 +324,8 @@ scripts/test_window.sh          # for 10 minutes, every routine plays the ping
 ```
 
 Then in the Alexa app open each routine and tap **▶ (play)**. Only its speaker should ping. End early with `scripts/test_window.sh off`.
+
+> ✅ **It worked if** the script prints `{"test_mode_minutes": 10, ...}`, and each routine you play pings on exactly its own speaker. A speaker that never pings: see TROUBLESHOOTING.md section 3.
 
 To hear the real adhan instead: `.venv/bin/python scripts/test_now.py --real-azan` (say *"Alexa, stop"* to end it).
 

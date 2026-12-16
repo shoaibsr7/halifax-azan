@@ -51,3 +51,5 @@ The script:
 - prints the HTTPS URLs and checks they return `200`.
 
 Run it again any time you replace a recording.
+
+**Too long?** Add a maximum length in seconds: `scripts/convert_audio.sh "long.mp3" azan1 235` cuts it with a 4-second fade-out.
