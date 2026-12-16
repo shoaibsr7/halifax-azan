@@ -260,14 +260,27 @@ A routine plays on **one** speaker (its "Hear Alexa from" device), so you make *
 | **Azan Trigger** | Dhuhr, Asr, Maghrib, Isha | `ask halifax azan to play azan` | Echo **and** Sonos / other Alexa-built-in speakers |
 | **Fajr Trigger** | Fajr | `ask halifax azan to play fajr azan` | **Echo devices only** (Sonos can't play the long Fajr stream) |
 
-Write your list before you start. Example for a house with 3 speakers:
+**You choose which prayers each speaker plays** by which routines you give it:
+
+| Give a speaker… | and it plays |
+|---|---|
+| an **Azan** routine only | Dhuhr, Asr, Maghrib, Isha (no Fajr) |
+| a **Fajr** routine only | **Fajr only** (e.g. a bedroom Echo, so nobody is woken elsewhere) |
+| both routines | all five prayers (Echo devices only, because of the Fajr limit above) |
+
+Write your list before you start. **Example: Fajr only on the bedroom Echo Dot, every other prayer on the Sonos speakers** (this is the setup this project was built for):
 
 | Routine name | When | Hear Alexa from |
 |---|---|---|
-| Azan Kitchen Echo | Azan Trigger opens | Kitchen Echo |
-| Azan Living Sonos | Azan Trigger opens | Living Room Sonos |
-| Azan Bedroom Echo | Azan Trigger opens | Bedroom Echo |
-| Fajr Bedroom Echo | **Fajr Trigger** opens | Bedroom Echo |
+| Azan Sonos Arc | Azan Trigger opens | Sonos Arc (living room) |
+| Azan Hall Era 1 | Azan Trigger opens | Hall Era 300 |
+| Azan Hall Era 2 | Azan Trigger opens | 2nd hall Era 300 |
+| Azan Bedroom Era | Azan Trigger opens | Bedroom Era 300 |
+| Fajr Echo Dot | **Fajr Trigger** opens | Echo Dot (bedroom) |
+
+The Echo Dot has **no** Azan routine, so it stays quiet for Dhuhr–Isha; the Sonos speakers have no Fajr routine, so only the Echo Dot plays Fajr. That's 5 routines in total.
+
+In the Alexa app, pick the **Alexa** entry for each speaker under **Hear Alexa from** (the speaker-with-waves icon, e.g. "Era 300 Bedroom"), not the Sonos skill's music entry with the box-speaker icon (e.g. "Bedroom Sonos").
 
 - **Routine names can't contain dashes.**
 - **Stereo pairs** (e.g. two Sonos as a pair) count as one speaker: make one routine for the pair.
@@ -277,7 +290,7 @@ Write your list before you start. Example for a house with 3 speakers:
 
 In the Alexa app: **More → Routines → +**
 
-1. **Name:** e.g. `Azan Kitchen Echo`.
+1. **Name:** e.g. `Azan Sonos Arc`.
 2. **When:** **Add an event → Smart Home → Azan Trigger** (or **Fajr Trigger**) **→ Opens**.
 3. **Alexa will:**
    - **Add action → Volume** → choose a level (start around 6–8; a TV soundbar may need more).
@@ -290,7 +303,7 @@ In the Alexa app: **More → Routines → +**
 - **No red "Device offline" banner.** If there is one, unplug that speaker for 10 seconds and reopen the page. Sonos speakers (especially soundbars like the Arc) sometimes show offline while still answering voice, and then silently ignore routines.
 - **Do Not Disturb: Off, with no schedule** that covers a prayer time. A night-time DND schedule on a bedroom Echo silently skips **Fajr**.
 
-**Shortcut:** after making the first one, you can ask Alexa+ in the app: *Copy my routine "Azan Kitchen Echo". Name the copy "Azan Living Sonos" and change "Hear Alexa from" to Living Room Sonos. Keep the trigger, actions and volume the same.* Then open each copy and check the **When** and **Hear Alexa from** lines, because copies sometimes keep the old values.
+**Shortcut:** after making the first one, you can ask Alexa+ in the app: *Copy my routine "Azan Sonos Arc". Name the copy "Azan Hall Era 1" and change "Hear Alexa from" to Ahmed's Sonos Era 300. Keep the trigger, actions and volume the same.* Then open each copy and check the **When** and **Hear Alexa from** lines, because copies sometimes keep the old values.
 
 > ✅ **It worked if** **More → Routines** lists every routine from your plan, each with its switch **on**, and opening each one shows the right sensor under **When** and the right speaker under **Hear Alexa from**.
 
