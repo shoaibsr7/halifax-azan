@@ -35,6 +35,15 @@ def _send_with_retry(store, state: str, url: str, token_getter, post, endpoint_i
             raise
 
 
+def sync_devices(store=None, token_getter=None, post=alexa_events._default_post) -> dict:
+    """Push an AddOrUpdateReport so Alexa learns about every sensor (e.g. a newly added one)."""
+    store = store or StateStore()
+    token = (token_getter or tokens.get_access_token)(store)
+    url = os.environ.get("EVENT_GATEWAY_URL", alexa_events.DEFAULT_EVENT_GATEWAY)
+    alexa_events.send_event(alexa_events.add_or_update_report(token), token, url=url, post=post)
+    return {"synced": [e["friendlyName"] for e in alexa_events.all_sensor_endpoints()]}
+
+
 def run(event: dict, store=None, token_getter=None, post=alexa_events._default_post, sleep=time.sleep) -> dict:
     prayer = str(event.get("prayer") or "Dhuhr").capitalize()
     if prayer not in PRAYERS:
@@ -63,4 +72,7 @@ def run(event: dict, store=None, token_getter=None, post=alexa_events._default_p
 
 def handler(event, context):
     log.info("Trigger event: %s", json.dumps(event))
-    return run(event if isinstance(event, dict) else {})
+    event = event if isinstance(event, dict) else {}
+    if event.get("action") == "sync_devices":
+        return sync_devices()
+    return run(event)

@@ -103,6 +103,18 @@ def change_report(access_token: str, state: str, now: datetime | None = None, me
     }
 
 
+def add_or_update_report(access_token: str, message_id: str | None = None) -> dict:
+    """Proactively tell Alexa about all sensors (adds new ones without rediscovery)."""
+    return {
+        "event": {
+            "header": {"namespace": "Alexa.Discovery", "name": "AddOrUpdateReport",
+                       "payloadVersion": "3", "messageId": message_id or str(uuid.uuid4())},
+            "payload": {"endpoints": all_sensor_endpoints(),
+                        "scope": {"type": "BearerToken", "token": access_token}},
+        }
+    }
+
+
 def _default_post(url: str, body: dict, token: str) -> tuple[int, str]:
     req = urllib.request.Request(
         url,
