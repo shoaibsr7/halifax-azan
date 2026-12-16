@@ -235,7 +235,9 @@ def handler(event, context):
     request = event.get("request", {})
     system = (event.get("context") or {}).get("System") or {}
     log.info("Request: %s %s", request.get("type"), (request.get("intent") or {}).get("name", ""))
-    log.info("Device interfaces: %s | locale=%s | error=%s",
+    import hashlib
+    device_tag = hashlib.sha256(((system.get("device") or {}).get("deviceId") or "").encode()).hexdigest()[:8]
+    log.info("Device %s interfaces: %s | locale=%s | error=%s", device_tag,
              json.dumps(sorted(((system.get("device") or {}).get("supportedInterfaces") or {}).keys())),
              request.get("locale"), json.dumps(request.get("error") or request.get("cause")))
     response = route(event)
