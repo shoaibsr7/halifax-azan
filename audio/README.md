@@ -11,7 +11,7 @@ Put **your own** recordings here. This project never downloads azan audio from t
 
 **How the rotation works.** Consecutive prayers alternate between the two recordings, and the pattern shifts by one each day. Over time, each recording plays at every prayer equally often. You can use more than two: name them azan3.mp3 and so on, list them in `AZAN_FILES` in template.yaml, and add them to `FILES` in scripts/upload_audio.sh.
 
-**Length limit:** `azan1.mp3` and `azan2.mp3` play as spoken-reply audio so they work on Sonos, which means each must be **240 seconds or shorter**. `fajr.mp3` streams, so it can be any length, but it needs an Echo.
+**Length limit:** every file plays as spoken-reply audio (the method that works from routines on every speaker, Echo and Sonos), so each must be **under 240 seconds**. `scripts/convert_audio.sh <file> <name> fit` shortens the pauses between phrases to fit without dropping any words; the committed `fajr.mp3` was made that way (253 s → 236 s).
 
 The MP3s in this folder are committed to the repo: the originals and the converted files the skill plays. To use different recordings, convert your own over them with `scripts/convert_audio.sh` and re-run `scripts/upload_audio.sh`.
 

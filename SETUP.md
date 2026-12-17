@@ -176,15 +176,16 @@ scripts/upload_audio.sh
 
 The upload ends with `HTTPS check ... -> 200` for every file. A short test beep (`test.mp3`) is created automatically; to use your own test sound, run `scripts/convert_audio.sh <file> test` before uploading.
 
-- `azan1` and `azan2` must be **under 240 seconds** (Alexa's limit for the playback method that also works on Sonos). Each convert prints the length, and warns if it's too long. **To shorten one,** add a maximum length in seconds as a third word; it cuts the end with a gentle 4-second fade-out:
+- **All three recordings must be under 240 seconds** (Alexa's limit for the playback method that works reliably on every speaker, Echo and Sonos alike). Each convert prints the length and warns if it's too long. **To make one fit,** add a third word:
+  - `fit` (best for an adhan): shortens only the long pauses between phrases to 1.8 seconds, so **every word is kept**. A 253-second Fajr adhan comes out at 236 seconds.
 
-  ```bash
-  scripts/convert_audio.sh "/path/to/adhan one.mp3" azan1 235
-  ```
+    ```bash
+    scripts/convert_audio.sh "/path/to/your fajr adhan.mp3" fajr fit
+    ```
+  - a number, e.g. `235`: cuts the end at that many seconds with a 4-second fade-out. Only use this if `fit` isn't enough, since it drops the last phrases.
 
-  Listen to the result (`open audio/azan1.mp3`). If the cut lands mid-phrase, try a slightly different number.
+  Listen to the result (`open audio/fajr.mp3`) before uploading.
 - **Tip for file paths:** instead of typing a path, drag the file from Finder into the Terminal window; it pastes the full path. Keep the quotes around paths with spaces.
-- `fajr` can be any length, but it only plays on **Echo** devices (see step 13).
 - The repo already includes converted recordings (`audio/fajr.mp3`, `azan1.mp3`, `azan2.mp3`), so you can skip the convert commands and just run `scripts/upload_audio.sh`. Converting your own replaces them. Only use recordings you have the right to use.
 
 > ✅ **It worked if** each convert prints `Wrote ... (NNNs)` with no warning, and the upload ends with `HTTPS check fajr.mp3 -> 200`, `azan1.mp3 -> 200`, `azan2.mp3 -> 200` and `test.mp3 -> 200`.
@@ -258,7 +259,7 @@ A routine plays on **one** speaker (its "Hear Alexa from" device), so you make *
 | Sensor | Prayers | Phrase in the routine | Speakers it works on |
 |---|---|---|---|
 | **Azan Trigger** | Dhuhr, Asr, Maghrib, Isha | `ask halifax azan to play azan` | Echo **and** Sonos / other Alexa-built-in speakers |
-| **Fajr Trigger** | Fajr | `ask halifax azan to play fajr azan` | **Echo devices only** (Sonos can't play the long Fajr stream) |
+| **Fajr Trigger** | Fajr | `ask halifax azan to play fajr azan` | Echo **and** Sonos / other Alexa-built-in speakers |
 
 **You choose which prayers each speaker plays** by which routines you give it:
 
@@ -266,7 +267,7 @@ A routine plays on **one** speaker (its "Hear Alexa from" device), so you make *
 |---|---|
 | an **Azan** routine only | Dhuhr, Asr, Maghrib, Isha (no Fajr) |
 | a **Fajr** routine only | **Fajr only** (e.g. a bedroom Echo, so nobody is woken elsewhere) |
-| both routines | all five prayers (Echo devices only, because of the Fajr limit above) |
+| both routines | all five prayers |
 
 Write your list before you start. **Example: Fajr only on the bedroom Echo Dot, every other prayer on the Sonos speakers** (this is the setup this project was built for):
 
@@ -369,7 +370,7 @@ To hear the real adhan instead: `.venv/bin/python scripts/test_now.py --real-aza
 ## Known limits
 
 - **Only your account:** the skills are private development skills. Speakers on another Amazon account need their own copy of this setup.
-- **Sonos / Alexa-built-in speakers** can't play skill streams, so they get the adhan as a spoken-reply clip (max 240 s) and can't play Fajr if your Fajr recording is longer.
+- **240-second limit:** every recording plays as a spoken-reply audio clip (the only method that plays reliably from routines on all speakers), so each must be under 240 s. Use `scripts/convert_audio.sh <file> <name> fit`.
 - **Sonos speakers and soundbars** (e.g. the Arc) can drop offline in the Alexa app and then ignore routines while still answering voice. Unplugging them for 10 seconds fixes it; see TROUBLESHOOTING.md section 3.
 - **Do Not Disturb** silences routines. Keep DND schedules off on speakers that play Fajr.
 - **No internet or AWS outage at 00:05** means no adhan that day; run `scripts/run_scheduler.sh` by hand.

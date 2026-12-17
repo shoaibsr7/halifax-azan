@@ -85,7 +85,7 @@ If that didn't solve it, work through these in order:
    - The trigger must be **Azan Trigger, Opens**.
    - The **From** device must be an Echo, not a group.
    - The custom action text must be exactly `ask halifax azan to play azan`.
-6. **Sonos / Alexa built into third-party speakers.** These accept the skill but never play its *streams*, so you hear *"Sorry, I'm having trouble…"*. The regular adhan uses spoken-reply audio (`AUDIO_MODE: ssml`), which works there as long as the file is **240 seconds or shorter**. Fajr streams (`FAJR_AUDIO_MODE: audioplayer`), so its routine must use a real Echo.
+6. **Streams vs. spoken-reply audio.** Sonos (Alexa built in) never plays a skill's *stream* (AudioPlayer) and says *"Sorry, I'm having trouble…"*. And an Echo **started from a routine** may accept a stream and then stay silent with no error (this silenced Fajr two mornings in a row). So **all prayers use spoken-reply audio** (`AUDIO_MODE: ssml`, `FAJR_AUDIO_MODE: ssml`), which plays on every speaker as long as each file is **under 240 seconds**. If a recording is longer, re-convert it with `scripts/convert_audio.sh <file> <name> fit`. If the log shows a speaker getting `AudioPlayer.Play`, check those two settings in `template.yaml`.
 7. **Speaker groups.** Skill audio can't play on multi-room music groups. Use one routine per Echo; see SETUP step 11.
 8. **Do Not Disturb** stops routines from speaking or playing, while voice requests still work. Check **Devices**, then the speaker, then **Do Not Disturb**, and especially its **schedule**. Fajr is often inside a night-time DND window. See the quick check above.
 9. **Volume.** Add a **Volume** action before the custom action.

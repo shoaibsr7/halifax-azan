@@ -21,7 +21,7 @@ Self-hosted azan on Alexa/Echo devices at the five daily prayer times. It uses n
 ┌──────────────────┐ Discovery/AcceptGrant/ReportState    "ask halifax azan to play azan"
 │ SmartHomeFunction│◄─── Smart home skill                              │
 └──────────────────┘                                                   ▼
-                                      ┌───────────────────────────┐  AudioPlayer.Play
+                                      ┌───────────────────────────┐  SSML <audio> (≤240 s)
                                       │ AzanSkillFunction         ├──────────► CloudFront (HTTPS) ─► private S3
                                       │ (custom skill)            │            fajr.mp3 / azan1+2.mp3
                                       └───────────────────────────┘
@@ -65,7 +65,7 @@ scripts/dry_run.sh                                  # today's 5 schedules, nothi
 | `src/azan/trigger.py` | DETECTED → wait → NOT_DETECTED via the Event Gateway |
 | `src/azan/tokens.py` | AcceptGrant code exchange, refresh-before-use |
 | `src/azan/smarthome.py` | Smart home skill: Discovery, AcceptGrant, ReportState |
-| `src/azan/skill.py` | Custom skill: AudioPlayer, Fajr vs. regular recording |
+| `src/azan/skill.py` | Custom skill: plays the recording (SSML audio), Fajr vs. regular recording |
 | `skill-packages/` | ASK manifests and interaction model (en-CA, en-US) |
 | `scripts/` | deploy, deploy_skills, store_lwa_secret, dry_run, run_scheduler, test_now, convert_audio, upload_audio |
 | `audio/` | The recordings (original MP3s and converted `fajr`/`azan1`/`azan2`/`test`) and instructions |
