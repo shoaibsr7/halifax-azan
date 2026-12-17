@@ -161,9 +161,9 @@ scripts/deploy.sh
 
 It takes 3–5 minutes (the first run can take up to 10, mostly CloudFront) and creates everything in **us-east-1**: 4 Lambdas, a DynamoDB table, a private S3 bucket behind CloudFront, the nightly 00:05 schedule and IAM roles.
 
-Recommended: uncomment `BUDGET_EMAIL` in `config.env` and deploy again, to get an email if AWS ever charges more than $1 in a month.
+Recommended: uncomment `BUDGET_EMAIL` (and optionally `BUDGET_LIMIT`, default $3) in `config.env` and deploy again, to get an email if your AWS bill heads over that amount in a month.
 
-> ✅ **It worked if** the last lines include `Successfully created/updated stack - halifax-azan in us-east-1`. (The budget alert needs no confirmation. Note it covers your **whole AWS account**, so other things you run there, like a Route 53 domain at $0.50/month, count toward the $1.)
+> ✅ **It worked if** the last lines include `Successfully created/updated stack - halifax-azan in us-east-1`. (The budget alert needs no confirmation. Note it covers your **whole AWS account**, so other things you run there, like a Route 53 domain at $0.50/month, count toward the limit. Set `BUDGET_LIMIT` a little above your normal monthly bill.)
 
 ## ☐ 8. Add your recordings
 

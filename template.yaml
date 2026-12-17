@@ -46,7 +46,12 @@ Parameters:
   BudgetEmail:
     Type: String
     Default: ""
-    Description: Optional. If set, creates a $1/month AWS Budget that emails this address.
+    Description: Optional. If set, creates a monthly AWS Budget (whole account) that emails this address.
+  BudgetLimitUsd:
+    Type: Number
+    Default: 3
+    MinValue: 1
+    Description: Monthly budget in USD. Emails at 80% actual and 100% forecast. Covers the whole AWS account.
 
 Conditions:
   HasSmartHomeSkillId: !Not [!Equals [!Ref SmartHomeSkillId, ""]]
@@ -294,7 +299,7 @@ Resources:
         BudgetName: !Sub "${AWS::StackName}-monthly"
         BudgetType: COST
         TimeUnit: MONTHLY
-        BudgetLimit: { Amount: 1, Unit: USD }
+        BudgetLimit: { Amount: !Ref BudgetLimitUsd, Unit: USD }
       NotificationsWithSubscribers:
         - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
           Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
