@@ -348,6 +348,36 @@ Then in the Alexa app open each routine and tap **▶ (play)**. Only its speaker
 
 To hear the real adhan instead: `.venv/bin/python scripts/test_now.py --real-azan` (say *"Alexa, stop"* to end it).
 
+# Part G: The phone app
+
+## ☐ 18. Put the app on your phone
+
+A private web app on your own AWS account, so there's no App Store and no Apple developer fee. `scripts/deploy.sh` already created everything it needs.
+
+1. Publish it. This prints the app's address (`https://….cloudfront.net`):
+
+    ```bash
+    scripts/upload_app.sh
+    ```
+
+2. Choose its passcode (at least 8 characters; typing is hidden and only a salted hash is stored):
+
+    ```bash
+    scripts/set_app_passcode.sh
+    ```
+
+3. On the iPhone, open the address in **Safari**, tap **Share** → **Add to Home Screen** → **Add**. (Android: Chrome → **⋮** → **Add to Home screen**.)
+4. Open **Azan** from the Home Screen and sign in. It stays signed in for 180 days.
+5. Under **Speakers**, tap **Name it** for each one. Speakers appear after they have been sent an adhan or a ping. To find out which is which, tap **▶** on one routine in the Alexa app while **Test mode** is on, then see which speaker the app lists.
+
+> ✅ **It worked if** the app shows today's five times and a countdown, and **Ping daytime speakers** plays the ping on every Azan speaker.
+
+Good to know:
+
+- Switching a prayer off is **every day until you switch it back on**. Pings still work. If the setting can't be read at prayer time, the adhan plays.
+- "Sent to" means the speaker asked for the recording and got it. Alexa doesn't report whether it was audible.
+- Forgot the passcode, or lost the phone? Run `scripts/set_app_passcode.sh` again: it signs every phone out within a minute or so. Ten wrong passcodes lock sign-in for 15 minutes.
+
 **You're done.** From now on it runs by itself every day. If something doesn't play, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ---
@@ -361,6 +391,10 @@ To hear the real adhan instead: `.venv/bin/python scripts/test_now.py --real-aza
 | Re-create today's schedules (safe to repeat) | `scripts/run_scheduler.sh` |
 | Ping every speaker | `.venv/bin/python scripts/test_now.py` (add `--prayer fajr` or `--real-azan`) |
 | Test speakers one by one | `scripts/test_window.sh` |
+| Switch a prayer off, ping, or see what played | the phone app (step 18) |
+| Change the app passcode (signs every phone out) | `scripts/set_app_passcode.sh` |
+| Publish changes to the app's screens | `scripts/upload_app.sh` |
+| Preview the app on this Mac with sample data | `.venv/bin/python scripts/preview_app.py` |
 | Change city/method/offsets | edit `config.env`, check with `scripts/dry_run.sh`, then `scripts/deploy.sh` |
 | Replace a recording | `scripts/convert_audio.sh <file> azan1` then `scripts/upload_audio.sh` |
 | Get updates from GitHub | `git pull && scripts/deploy.sh` |
@@ -392,11 +426,12 @@ Everything is designed to stay inside the AWS **free tier**:
 |---|---|---|
 | Lambda | about 6 invocations a day; Trigger runs about 32 s at 128 MB, roughly 600 GB-s a month | 400,000 GB-s/month, always free |
 | EventBridge Scheduler | about 186 invocations a month | 14 million/month free |
-| DynamoDB | provisioned 1 RCU / 1 WCU, a few items | 25 RCU/WCU, always free |
+| DynamoDB | two tables, 3 RCU / 2 WCU in total, a few items | 25 RCU/WCU, always free |
 | S3 | 2 small MP3s, under 5 MB | 5 GB (first 12 months), then about $0.0001/month |
 | CloudFront | a few MB a day | 1 TB and 10 M requests/month, always free |
-| SSM Parameter Store | 4 standard SecureStrings | free (standard tier) |
+| SSM Parameter Store | 5 standard SecureStrings | free (standard tier) |
 | KMS (`aws/ssm` key) | a few decrypts a day | AWS-managed key, 20,000 requests/month free |
+| Phone app | a few hundred small requests a day while it's open | inside the Lambda and CloudFront limits above |
 | CloudWatch Logs | small, 14-day retention | 5 GB/month |
 
 **Cost risks to know about:**

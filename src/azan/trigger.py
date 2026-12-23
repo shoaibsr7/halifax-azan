@@ -11,6 +11,7 @@ import os
 import time
 
 from . import alexa_events, tokens
+from .app_store import is_muted
 from .config import PRAYERS, endpoint_for_prayer
 from .store import StateStore
 
@@ -44,10 +45,14 @@ def sync_devices(store=None, token_getter=None, post=alexa_events._default_post)
     return {"synced": [e["friendlyName"] for e in alexa_events.all_sensor_endpoints()]}
 
 
-def run(event: dict, store=None, token_getter=None, post=alexa_events._default_post, sleep=time.sleep) -> dict:
+def run(event: dict, store=None, token_getter=None, post=alexa_events._default_post, sleep=time.sleep, muted=is_muted) -> dict:
     prayer = str(event.get("prayer") or "Dhuhr").capitalize()
     if prayer not in PRAYERS:
         prayer = "Dhuhr"
+    # Only real, scheduled prayers can be switched off; tests always go through.
+    if event.get("scheduled_for") and muted(prayer):
+        log.info("Skipped %s: switched off in the app", prayer)
+        return {"prayer": prayer, "skipped": True}
     store = store or StateStore()
     token_getter = token_getter or tokens.get_access_token
     url = os.environ.get("EVENT_GATEWAY_URL", alexa_events.DEFAULT_EVENT_GATEWAY)

@@ -221,8 +221,10 @@ Resources:
         Variables:
           RESET_DELAY_SECONDS: !Ref ResetDelaySeconds
           EVENT_GATEWAY_URL: https://api.amazonalexa.com/v3/events
+          APP_TABLE: !Ref AppTable   # prayers switched off in the phone app
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref StateTable }
+        - DynamoDBReadPolicy: { TableName: !Ref AppTable }
         - Statement:
             - Effect: Allow
               Action: ssm:GetParameters
@@ -276,6 +278,174 @@ Resources:
       Principal: alexa-appkit.amazon.com
       EventSourceToken: !If [HasCustomSkillId, !Ref CustomSkillId, !Ref AWS::NoValue]
 
+  # ---------------------------------------------------------------- phone app
+  # Its own table, bucket and distribution, so nothing here can disturb the azan.
+  AppTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      ProvisionedThroughput: { ReadCapacityUnits: 2, WriteCapacityUnits: 1 }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  AppFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Private API for the phone app (passcode protected)
+      Handler: azan.app_api.handler
+      MemorySize: 512
+      Timeout: 29
+      Environment:
+        Variables:
+          APP_TABLE: !Ref AppTable
+          AUTH_PARAMETER: !Sub "${SsmPrefix}/app/auth"
+          TRIGGER_FUNCTION: !Ref TriggerFunction
+          TRIGGER_LOGS: !Ref TriggerLogs
+          SKILL_LOGS: !Ref AzanSkillLogs
+          SCHEDULE_GROUP: !Ref ScheduleGroup
+          AZAN_CITY: !Ref City
+          AZAN_COUNTRY: !Ref Country
+          AZAN_METHOD: !Ref CalculationMethod
+          AZAN_SCHOOL: !Ref AsrSchool
+          AZAN_TUNE: !Ref TuneOffsets
+          AZAN_TIMEZONE: !Ref TimeZone
+      FunctionUrlConfig: { AuthType: AWS_IAM }   # only CloudFront may call it
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref AppTable }
+        - DynamoDBReadPolicy: { TableName: !Ref StateTable }
+        - LambdaInvokePolicy: { FunctionName: !Ref TriggerFunction }
+        - Statement:
+            - Effect: Allow
+              Action: logs:FilterLogEvents
+              Resource: [!GetAtt TriggerLogs.Arn, !GetAtt AzanSkillLogs.Arn]
+            - Effect: Allow
+              Action: scheduler:ListSchedules
+              Resource: "*"
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmPrefix}/app/auth"
+
+  AppUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunctionUrl
+      FunctionName: !Ref AppFunction
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${AppDistribution}"
+  AppInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AppFunction
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${AppDistribution}"
+
+  AppBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+
+  AppBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AppBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${AppBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${AppDistribution}"
+
+  AppApiAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-app-api-oac"
+        OriginAccessControlOriginType: lambda
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # Turns stray bots away before they reach (and use up) Lambda.
+  AppApiGate:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-app-api-gate"
+      AutoPublish: true
+      FunctionConfig: { Comment: Only the app itself may call /api, Runtime: cloudfront-js-2.0 }
+      FunctionCode: |
+        function handler(event) {
+          var h = event.request.headers['x-azan'];
+          if (h && h.value === '1') return event.request;
+          return { statusCode: 403, statusDescription: 'Forbidden' };
+        }
+
+  AppHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "${AWS::StackName}-app-headers"
+        SecurityHeadersConfig:
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+          ContentTypeOptions: { Override: true }
+          ReferrerPolicy: { ReferrerPolicy: no-referrer, Override: true }
+          StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, Override: true }
+        CustomHeadersConfig:
+          Items: [{ Header: X-Robots-Tag, Value: noindex, Override: true }]
+
+  AppDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Halifax Azan phone app
+        Enabled: true
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Origins:
+          - Id: app-s3
+            DomainName: !GetAtt AppBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt AudioOriginAccessControl.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+          - Id: app-api
+            DomainName: !Select [2, !Split ["/", !GetAtt AppFunctionUrl.FunctionUrl]]
+            OriginAccessControlId: !GetAtt AppApiAccessControl.Id
+            CustomOriginConfig: { OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2] }
+        DefaultCacheBehavior:
+          TargetOriginId: app-s3
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: !Ref AppHeaders
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: app-api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+            ResponseHeadersPolicyId: !Ref AppHeaders
+            FunctionAssociations:
+              - { EventType: viewer-request, FunctionARN: !GetAtt AppApiGate.FunctionMetadata.FunctionARN }
+
+  AppLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/${AppFunction}", RetentionInDays: 14 }
+
   # ---------------------------------------------------------------- logs (14-day retention keeps CloudWatch free)
   SchedulerLogs:
     Type: AWS::Logs::LogGroup
@@ -323,3 +493,7 @@ Outputs:
     Value: !Sub "https://${AudioDistribution.DomainName}"
   StateTableName:
     Value: !Ref StateTable
+  AppUrl:
+    Value: !Sub "https://${AppDistribution.DomainName}"
+  AppBucketName:
+    Value: !Ref AppBucket

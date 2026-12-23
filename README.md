@@ -28,6 +28,7 @@ Self-hosted azan on Alexa/Echo devices at the five daily prayer times. It uses n
 ```
 
 - **Speakers (this house):** Fajr plays **only on the bedroom Echo Dot**. Dhuhr, Asr, Maghrib and Isha play on the **Sonos Arc and three Sonos Era 300s**. Two virtual sensors (Azan Trigger, Fajr Trigger) and one Alexa routine per speaker make that split; see SETUP step 13.
+- **Phone app:** countdown, a switch for each prayer, test pings, and which speakers each adhan was sent to. It's a passcode-protected web app you add to the Home Screen; see SETUP step 18.
 - **Prayer times:** [Aladhan](https://aladhan.com/prayer-times-api) `timingsByCity`. The default is Halifax, Canada, ISNA (method 2), standard Asr. This matches Ummah Masjid Halifax's published start times within 0–2 minutes.
 - **DST-safe:** "today" and every schedule are worked out in `America/Halifax` (EventBridge Scheduler time zones).
 - **No secrets in code:** client IDs and secrets live in SSM Parameter Store (SecureString). Tokens are kept in DynamoDB.
@@ -59,14 +60,18 @@ scripts/dry_run.sh                                  # today's 5 schedules, nothi
 
 | Path | What |
 |---|---|
-| `template.yaml` | SAM: 4 Lambdas (Python 3.12, arm64), DynamoDB, S3 + CloudFront (OAC), scheduler group/role, optional budget |
+| `template.yaml` | SAM: 5 Lambdas (Python 3.12, arm64), DynamoDB, S3 + CloudFront (OAC), scheduler group/role, optional budget |
 | `src/azan/aladhan.py` | API call, retries, parsing (suffixes like `(ADT)`, time-zone/date checks) |
 | `src/azan/scheduler.py` | Daily job + `--dry-run` CLI |
 | `src/azan/trigger.py` | DETECTED → wait → NOT_DETECTED via the Event Gateway |
 | `src/azan/tokens.py` | AcceptGrant code exchange, refresh-before-use |
 | `src/azan/smarthome.py` | Smart home skill: Discovery, AcceptGrant, ReportState |
 | `src/azan/skill.py` | Custom skill: plays the recording (SSML audio), Fajr vs. regular recording |
+| `src/azan/app_api.py` | Phone app API: passcode, sessions, today's status, switches, pings |
+| `src/azan/app_history.py` | Works out from the logs which speakers asked for each adhan |
+| `src/azan/app_store.py` | The app's settings and caches (its own DynamoDB table) |
+| `app/` | The phone app's screens (plain HTML, CSS and JavaScript) |
 | `skill-packages/` | ASK manifests and interaction model (en-CA, en-US) |
-| `scripts/` | deploy, deploy_skills, store_lwa_secret, dry_run, run_scheduler, test_now, convert_audio, upload_audio |
+| `scripts/` | deploy, deploy_skills, store_lwa_secret, dry_run, run_scheduler, test_now, convert_audio, upload_audio, upload_app, set_app_passcode, preview_app |
 | `audio/` | The recordings (original MP3s and converted `fajr`/`azan1`/`azan2`/`test`) and instructions |
 | `tests/` | pytest, with AWS mocked by botocore `Stubber` and the HTTP calls faked |

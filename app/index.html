@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Azan</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Azan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c1a33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="loading"><p class="quiet">Loading…</p></main>
+
+<main id="login" hidden>
+  <img src="icon-512.png" alt="" width="96" height="96">
+  <h1>Azan</h1>
+  <form id="login-form">
+    <label for="passcode">Passcode</label>
+    <input id="passcode" type="password" autocomplete="current-password" required>
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="primary">Sign in</button>
+  </form>
+</main>
+
+<main id="home" hidden>
+  <header id="sky">
+    <p id="next-label">Next</p>
+    <h1 id="next-name"></h1>
+    <p id="next-time"></p>
+    <p id="countdown"></p>
+  </header>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <section aria-labelledby="today-h">
+    <h2 id="today-h">Today</h2>
+    <ul id="prayers" class="rows"></ul>
+    <p class="quiet">A prayer you switch off stays off every day until you switch it back on.</p>
+  </section>
+
+  <section aria-labelledby="week-h">
+    <h2 id="week-h">Last 7 days</h2>
+    <p id="week-summary"></p>
+    <ul id="week" class="rows plain"></ul>
+  </section>
+
+  <section aria-labelledby="test-h">
+    <h2 id="test-h">Test the speakers</h2>
+    <div class="pair">
+      <button data-ping="other">Ping daytime speakers</button>
+      <button data-ping="fajr">Ping Fajr speaker</button>
+    </div>
+    <p id="test-result" class="quiet" role="status">Plays a short sound, not the adhan.</p>
+    <div class="row">
+      <div><strong id="mode-l">Test mode</strong><span id="mode-note">Routines you run by hand play the ping, for 10 minutes</span></div>
+      <button id="test-mode" class="switch" role="switch" aria-checked="false" aria-labelledby="mode-l"></button>
+    </div>
+  </section>
+
+  <section aria-labelledby="speakers-h">
+    <h2 id="speakers-h">Speakers</h2>
+    <ul id="speakers" class="rows"></ul>
+    <p class="quiet">Shows speakers that received the adhan. If one was sent it but stayed silent, check Do Not Disturb and “Device offline” in the Alexa app.</p>
+  </section>
+
+  <footer><span id="updated"></span><button id="logout" class="link">Sign out</button></footer>
+</main>
+
+<dialog id="rename">
+  <form method="dialog" id="rename-form">
+    <label for="speaker-name">Speaker name</label>
+    <input id="speaker-name" maxlength="40" autocomplete="off" required>
+    <div class="pair"><button type="button" id="rename-cancel">Cancel</button><button class="primary">Save name</button></div>
+  </form>
+</dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>
