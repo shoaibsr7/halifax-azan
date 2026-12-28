@@ -37,7 +37,7 @@ def sign_in(app):
 
 # --- access -----------------------------------------------------------------
 @pytest.mark.parametrize("method,path", [("GET", "/api/state"), ("POST", "/api/prayer"), ("POST", "/api/ping"),
-                                         ("POST", "/api/speaker"), ("POST", "/api/test-mode"), ("GET", "/api/nope")])
+                                         ("POST", "/api/speaker"), ("POST", "/api/test-mode"), ("POST", "/api/stop"), ("GET", "/api/nope")])
 def test_everything_needs_a_session(app, method, path):
     assert call(app, method, path, {})[0] == 401
     assert call(app, method, path, {}, cookie="__Host-azan=9999999999.deadbeef")[0] == 401

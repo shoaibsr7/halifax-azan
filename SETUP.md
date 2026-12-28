@@ -378,6 +378,23 @@ Good to know:
 - "Sent to" means the speaker asked for the recording and got it. Alexa doesn't report whether it was audible.
 - Forgot the passcode, or lost the phone? Run `scripts/set_app_passcode.sh` again: it signs every phone out within a minute or so. Ten wrong passcodes lock sign-in for 15 minutes.
 
+## ☐ 19. Set up the Stop button
+
+While an azan is playing, the app shows a large **Stop the azan** button. Amazon gives no direct way to cancel audio that is already playing, so the button opens a third sensor, **Azan Stop**, and a routine on each speaker does the stopping. **Without these routines the button can't stop a speaker that is already playing.**
+
+1. If **Azan Stop** isn't in the Alexa app under **Devices**, run `scripts/sync_devices.sh` and reopen the app.
+2. Make **one** routine first, for the speaker nearest you:
+    - **Name:** e.g. `Stop Sonos Arc`
+    - **When:** Smart Home → **Azan Stop** → **Opens**
+    - **Alexa will:** **Custom** → `ask halifax azan to stop`
+    - **Hear Alexa from:** that speaker
+3. Play the real azan with `.venv/bin/python scripts/test_now.py --real-azan`, open the phone app and tap **Stop the azan**.
+4. If that speaker goes quiet, make the same routine for every other speaker, including the Fajr one.
+
+> ✅ **It worked if** the speaker goes quiet within a few seconds of tapping the button. If it keeps playing, edit the routine: replace the Custom action with **Device Settings → Stop Audio**, or with **Volume → 0**, and test again. With volume 0, every azan routine must set its own volume first (step 14), or the next azan will be silent.
+
+Stop affects only the azan playing now; the next prayer plays as usual. If you tap it before a speaker has started, that speaker stays silent.
+
 **You're done.** From now on it runs by itself every day. If something doesn't play, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ---
@@ -391,6 +408,7 @@ Good to know:
 | Re-create today's schedules (safe to repeat) | `scripts/run_scheduler.sh` |
 | Ping every speaker | `.venv/bin/python scripts/test_now.py` (add `--prayer fajr` or `--real-azan`) |
 | Test speakers one by one | `scripts/test_window.sh` |
+| Stop the azan that's playing | the phone app (step 19), or say *"Alexa, stop"* |
 | Switch a prayer off, ping, or see what played | the phone app (step 18) |
 | Change the app passcode (signs every phone out) | `scripts/set_app_passcode.sh` |
 | Publish changes to the app's screens | `scripts/upload_app.sh` |

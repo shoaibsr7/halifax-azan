@@ -87,6 +87,10 @@ class FakeStore:
         self.last = {"prayer": "Dhuhr", "at": now, "test_sound": True, "test_until": now + minutes * 60}
         return self.last["test_until"]
 
+    def mark_stopped(self, now=None):
+        import time
+        self.last = {**(self.last or {}), "stopped_at": int(now or time.time())}
+
     def last_trigger(self):
         return self.last
 

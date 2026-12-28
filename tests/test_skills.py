@@ -20,12 +20,13 @@ def directive(namespace, name, payload=None, endpoint=None):
 
 
 # ------------------------------------------------------------------ smart home
-def test_discovery_returns_azan_and_fajr_sensors():
+def test_discovery_returns_all_sensors():
     resp = smarthome.route(directive("Alexa.Discovery", "Discover", {"scope": {"type": "BearerToken", "token": "t"}}))
     ev = resp["event"]
     assert ev["header"]["name"] == "Discover.Response"
     endpoints = {e["endpointId"]: e for e in ev["payload"]["endpoints"]}
-    assert {k: e["friendlyName"] for k, e in endpoints.items()} == {"azan-trigger": "Azan Trigger", "fajr-trigger": "Fajr Trigger"}
+    assert {k: e["friendlyName"] for k, e in endpoints.items()} == {"azan-trigger": "Azan Trigger", "fajr-trigger": "Fajr Trigger",
+                                                                    "azan-stop": "Azan Stop"}
     for endpoint in endpoints.values():
         assert endpoint["displayCategories"] == ["CONTACT_SENSOR"]
         cs = next(c for c in endpoint["capabilities"] if c["interface"] == "Alexa.ContactSensor")

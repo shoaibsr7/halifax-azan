@@ -64,3 +64,7 @@ dialog { width: min(420px, calc(100vw - 32px)); padding: 20px; border: 1px solid
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 dialog .pair { margin: 8px 0 0; }
 @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
+
+#stop-bar { position: sticky; top: 0; z-index: 1; padding: calc(12px + env(safe-area-inset-top)) 22px 12px; background: var(--ground); border-bottom: 1px solid var(--line); }
+#stop { width: 100%; min-height: 76px; border: 0; background: #ffb3a3; color: #35100a; font-size: 24px; font-weight: 700; }
+#stop-note:not(:empty) { margin-top: 8px; text-align: center; }

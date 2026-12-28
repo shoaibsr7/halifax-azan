@@ -40,7 +40,7 @@ function describe(p) {
     case "silent": return ["No speaker responded", "bad"];
     case "failed": return ["Couldn't contact Alexa", "bad"];
     case "missed": return ["Didn't run", "bad"];
-    case "skipped": return ["Skipped, switched off"];
+    case "skipped": return ["Skipped"];
     case "starting": return ["Starting now"];
     case "unscheduled": return ["Not scheduled yet", "bad"];
     default: return [p.on ? "" : "Switched off"];
@@ -103,8 +103,24 @@ function render() {
   tick();
 }
 
+// Worked out on the phone, so the button is there the moment the app opens.
+function playing() {
+  if (state.manual_until * 1000 > now()) return state.manual_until - 250;
+  const p = state.prayers.find((p) => p.on && p.status !== "skipped" && now() >= Date.parse(p.at) && now() < Date.parse(p.at) + state.play_window * 1000);
+  return p ? Date.parse(p.at) / 1000 : 0;
+}
+
+function showStop() {
+  const since = playing(), stopped = since && state.stopped_at >= since;
+  $("stop-bar").hidden = !since;
+  if ($("stop").disabled) return;
+  $("stop").textContent = stopped ? "Stop again" : "Stop the azan";
+  if (!stopped) $("stop-note").textContent = "";
+}
+
 function tick() {
   if (!state || $("home").hidden) return;
+  showStop();
   const left = Math.max(0, Math.round((Date.parse(state.next.at) - now()) / 1000));
   const h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, s = left % 60;
   $("countdown").textContent = left ? `in ${h ? `${h} h ${m} min` : m ? `${m} min ${s} s` : `${s} s`}` : "Now";
@@ -113,12 +129,12 @@ function tick() {
 
 async function load() {
   loading = true;
-  try { state = await api("state"); skew = Date.parse(state.now) - Date.now(); notice(""); show("home"); render(); }
+  try { state = await api("state"); localStorage.setItem("state", JSON.stringify(state)); skew = Date.parse(state.now) - Date.now(); notice(""); show("home"); render(); }
   finally { setTimeout(() => { loading = false; }, 5000); }
 }
 
 function failed(err) {
-  if (err.status === 401) { state = null; show("login"); return; }
+  if (err.status === 401) { state = null; localStorage.removeItem("state"); show("login"); return; }
   if (state) notice(err.message);
   else { $("loading").replaceChildren(el("p", err.message)); const b = el("button", "Try again"); b.onclick = () => location.reload(); $("loading").append(b); show("loading"); }
 }
@@ -131,7 +147,18 @@ $("login-form").onsubmit = async (e) => {
   catch (err) { $("login-error").textContent = err.message; }
   finally { button.disabled = false; }
 };
-$("logout").onclick = async () => { try { await api("logout", {}); state = null; show("login"); } catch (err) { failed(err); } };
+$("logout").onclick = async () => { try { await api("logout", {}); state = null; localStorage.removeItem("state"); show("login"); } catch (err) { failed(err); } };
+$("stop").onclick = async () => {
+  const b = $("stop");
+  b.disabled = true; $("stop-note").textContent = "Stopping…";
+  try {
+    await api("stop", {});
+    state.stopped_at = Math.round(now() / 1000);
+    await new Promise((r) => setTimeout(r, 7000)); // the stop sensor has to close before it can fire again
+    $("stop-note").textContent = "Stop sent to your speakers.";
+  } catch (err) { $("stop-note").textContent = err.message; if (err.status === 401) failed(err); }
+  finally { b.disabled = false; if (state) showStop(); }
+};
 $("test-mode").onclick = (e) => {
   const b = e.currentTarget, on = b.getAttribute("aria-checked") !== "true";
   b.disabled = true; b.setAttribute("aria-checked", on);
@@ -160,4 +187,9 @@ $("rename-form").onsubmit = async (e) => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state) load().catch(failed); });
 setInterval(tick, 1000);
 setInterval(() => { if (!document.hidden && state) load().catch(failed); }, 60000);
+// Show today's last known screen straight away, then refresh it.
+try {
+  const saved = JSON.parse(localStorage.getItem("state"));
+  if (saved && new Date(saved.now).toDateString() === new Date().toDateString()) { state = saved; show("home"); render(); }
+} catch { localStorage.removeItem("state"); state = null; }
 load().catch(failed);

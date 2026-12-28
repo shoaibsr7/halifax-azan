@@ -3,7 +3,7 @@
 Items:
   pk="tokens"        Alexa event-gateway access/refresh tokens from AcceptGrant
   pk="sensor#<id>"   current detectionState of each virtual contact sensor
-  pk="last_trigger"  which prayer fired most recently (read by the custom skill)
+  pk="last_trigger"  which prayer fired most recently, and whether it was stopped (read by the custom skill)
 """
 from __future__ import annotations
 
@@ -65,6 +65,13 @@ class StateStore:
         self.table.put_item(Item={"pk": "last_trigger", "prayer": "Dhuhr", "at": now,
                                   "test_sound": True, "test_until": until})
         return until
+
+    def mark_stopped(self, now: float | None = None) -> int:
+        """Stop pressed: speakers that ask for this azan late get silence. The next prayer clears it."""
+        now = int(now or time.time())
+        self.table.update_item(Key={"pk": "last_trigger"}, UpdateExpression="SET stopped_at = :t",
+                               ExpressionAttributeValues={":t": now})
+        return now
 
     def last_trigger(self) -> dict | None:
         return self._get("last_trigger")

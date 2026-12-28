@@ -203,11 +203,11 @@ def test_trigger_records_test_sound_flag(fake_store):
     assert store.last["test_sound"] is True and store.last["prayer"] == "Fajr"
 
 
-def test_sync_devices_sends_add_or_update_report_with_both_sensors(fake_store):
+def test_sync_devices_sends_add_or_update_report_with_every_sensor(fake_store):
     gw = Gateway()
     result = trigger.sync_devices(store=fake_store(), token_getter=lambda s: "TOK", post=gw)
     (_, body, token), = gw.sent
     assert body["event"]["header"]["name"] == "AddOrUpdateReport" and token == "TOK"
-    assert [e["endpointId"] for e in body["event"]["payload"]["endpoints"]] == ["azan-trigger", "fajr-trigger"]
+    assert [e["endpointId"] for e in body["event"]["payload"]["endpoints"]] == ["azan-trigger", "fajr-trigger", "azan-stop"]
     assert body["event"]["payload"]["scope"] == {"type": "BearerToken", "token": "TOK"}
-    assert result["synced"] == ["Azan Trigger", "Fajr Trigger"]
+    assert result["synced"] == ["Azan Trigger", "Fajr Trigger", "Azan Stop"]

@@ -16,14 +16,18 @@ os.environ.update(TRIGGER_LOGS="trigger", SKILL_LOGS="skill", SCHEDULE_GROUP="pr
 from app_fakes import DOT, SONOS, TZ, make_app  # noqa: E402
 from azan.app_api import route  # noqa: E402
 
-start = datetime.now(TZ).replace(hour=15, minute=0, second=0)
+# PREVIEW_TIME=14:21 opens the app in the middle of Asr
+hour, minute = map(int, os.environ.get("PREVIEW_TIME", "15:00").split(":"))
+start = datetime.now(TZ).replace(hour=hour, minute=minute, second=0)
 offset = start.timestamp() - time.time()
 app = make_app(start, clock=lambda: time.time() + offset)
 
 
 def invoke(payload):
     now = datetime.fromtimestamp(app.clock(), TZ)
-    if payload.get("action"):
+    if payload.get("action") == "stop":
+        app._state.last = {**(app._state.last or {}), "stopped_at": int(app.clock())}
+    elif payload.get("action"):
         on = payload["action"] == "arm_test"
         app._state.last = {"test_sound": True, "test_until": int(app.clock()) + 600} if on else None
     else:

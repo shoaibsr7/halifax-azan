@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 from . import aladhan, app_history
 from .app_store import AppStore
-from .config import PRAYERS, PrayerSettings
+from .config import AZAN_WINDOW_SECONDS, PRAYERS, PrayerSettings
 from .scheduler import schedule_name
 
 log = logging.getLogger()
@@ -197,12 +197,17 @@ class App:
         ids = sorted({s for v in days.values() for r in v.values() for s in r["speakers"]} | {s for r in runs for s in r["speakers"]})
         tests = [r for r in runs if r["test"]]
         last = self._state.last_trigger() or {}
+        # A manual --real-azan run also counts as playing; scheduled ones the phone works out from the times.
+        manual = last.get("at", 0) if not last.get("test_sound") else 0
+        stopped_at = int(last.get("stopped_at") or 0)
         test_until = int(last.get("test_until") or 0) if last.get("test_sound") else 0
         return {
             "now": now.isoformat(), "timezone": self.settings.timezone, "city": self.settings.city,
             "prayers": prayers, "next": following, "past": past,
             "speakers": [{"id": s, "name": settings["names"].get(s) or f"Speaker {s[:4]}", "named": s in settings["names"],
                           "fajr": s in usual["Fajr"], "other": s in usual["other"]} for s in ids],
+            "play_window": AZAN_WINDOW_SECONDS, "stopped_at": stopped_at,
+            "manual_until": manual + 250 if manual and manual + 250 > now.timestamp() else 0,
             "test_until": test_until if test_until > now.timestamp() else 0,
             "last_test": {k: tests[-1][k] for k in ("prayer", "at", "speakers")} if tests else None,
         }
@@ -227,6 +232,10 @@ class App:
         if not prayer:
             raise ApiError(400, "Unknown speaker group.")
         self._invoke({"prayer": prayer, "test": True, "test_sound": True, "reset_after_seconds": 10})
+        return {"ok": True}
+
+    def stop(self, body: dict) -> dict:
+        self._invoke({"action": "stop"})
         return {"ok": True}
 
     def test_mode(self, body: dict) -> dict:
@@ -269,7 +278,7 @@ def route(event: dict, app: App) -> dict:
             return _reply(200, {"ok": True}, _cookie("", 0))
         action = {("GET", "/api/state"): lambda b: app.state(), ("POST", "/api/prayer"): app.set_prayer,
                   ("POST", "/api/speaker"): app.name_speaker, ("POST", "/api/ping"): app.ping,
-                  ("POST", "/api/test-mode"): app.test_mode}.get((method, path))
+                  ("POST", "/api/stop"): app.stop, ("POST", "/api/test-mode"): app.test_mode}.get((method, path))
         if not action:
             raise ApiError(404, "Not found.")
         return _reply(200, action(body))

@@ -57,6 +57,12 @@ def slot_prayer(request: dict) -> str | None:
 TEST_WINDOW_SECONDS = 120
 
 
+def just_stopped(last: dict | None, now: float | None = None) -> bool:
+    """Stop was pressed while speakers were still asking for the azan. Asking again a minute later works."""
+    now = now or time.time()
+    return bool(last and (last.get("stopped_at") or 0) >= last.get("at", 0) and 0 <= now - last["stopped_at"] < 60)
+
+
 def _safe_last_trigger(store):
     try:
         return (store or _default_store()).last_trigger()
@@ -202,6 +208,8 @@ def route(event: dict, store=None) -> dict:
     if rtype == "LaunchRequest" or (rtype == "IntentRequest" and intent == "PlayAzanIntent") \
             or rtype == "PlaybackController.PlayCommandIssued":
         last = _safe_last_trigger(store)
+        if just_stopped(last):
+            return stop()
         if is_speaker_test(last):
             return play_test_sound()
         return play(choose_prayer(event, store, last=last))
@@ -237,6 +245,9 @@ def handler(event, context):
     log.info("Request: %s %s", request.get("type"), (request.get("intent") or {}).get("name", ""))
     import hashlib
     device_tag = hashlib.sha256(((system.get("device") or {}).get("deviceId") or "").encode()).hexdigest()[:8]
+    if (request.get("intent") or {}).get("name") in ("AMAZON.StopIntent", "AMAZON.CancelIntent"):
+        log.info("Stop request from %s", device_tag)  # worded differently: app_history counts "Device ..." lines as plays
+        return route(event)
     log.info("Device %s interfaces: %s | locale=%s | error=%s", device_tag,
              json.dumps(sorted(((system.get("device") or {}).get("supportedInterfaces") or {}).keys())),
              request.get("locale"), json.dumps(request.get("error") or request.get("cause")))

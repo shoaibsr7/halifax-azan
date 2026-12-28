@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Callable
 
-from .config import SENSOR_ENDPOINT_ID, SENSORS
+from .config import FAJR_ENDPOINT_ID, SENSOR_ENDPOINT_ID, SENSORS, STOP_ENDPOINT_ID
 
 DEFAULT_EVENT_GATEWAY = "https://api.amazonalexa.com/v3/events"  # North America
 DETECTED, NOT_DETECTED = "DETECTED", "NOT_DETECTED"
@@ -48,12 +48,13 @@ def connectivity_property(now: datetime | None = None) -> dict:
 
 def sensor_endpoint(endpoint_id: str = SENSOR_ENDPOINT_ID) -> dict:
     """One virtual contact sensor returned by Discovery."""
-    which = "Fajr" if endpoint_id != SENSOR_ENDPOINT_ID else "Dhuhr, Asr, Maghrib and Isha"
+    which = {FAJR_ENDPOINT_ID: "at Fajr", STOP_ENDPOINT_ID: "when you stop the azan in the app"}.get(
+        endpoint_id, "at Dhuhr, Asr, Maghrib and Isha")
     return {
         "endpointId": endpoint_id,
         "manufacturerName": "Halifax Azan",
         "friendlyName": SENSORS[endpoint_id],
-        "description": f"Virtual sensor that opens at {which}",
+        "description": f"Virtual sensor that opens {which}",
         "displayCategories": ["CONTACT_SENSOR"],
         "additionalAttributes": {"manufacturer": "Halifax Azan", "model": "Virtual Azan Trigger", "softwareVersion": "1.0"},
         "capabilities": [

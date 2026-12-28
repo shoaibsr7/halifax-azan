@@ -216,6 +216,7 @@ Resources:
     Properties:
       Description: At prayer time - send ContactSensor DETECTED, then NOT_DETECTED
       Handler: azan.trigger.handler
+      MemorySize: 512   # starts in about a quarter of the time, which matters for Stop
       Timeout: 90
       Environment:
         Variables:
