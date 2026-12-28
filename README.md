@@ -28,7 +28,7 @@ Self-hosted azan on Alexa/Echo devices at the five daily prayer times. It uses n
 ```
 
 - **Speakers (this house):** Fajr plays **only on the bedroom Echo Dot**. Dhuhr, Asr, Maghrib and Isha play on the **Sonos Arc and three Sonos Era 300s**. Two virtual sensors (Azan Trigger, Fajr Trigger; a third, Azan Stop, is for the app's Stop button) and one Alexa routine per speaker make that split; see SETUP step 13.
-- **Phone app:** a Stop button while an azan plays (needs one extra routine per speaker), countdown, a switch for each prayer, test pings, and which speakers each adhan was sent to. It's a passcode-protected web app you add to the Home Screen; see SETUP steps 18 and 19.
+- **Phone app:** a Stop button while an azan plays (needs a stop routine in the Alexa app), countdown, a switch for each prayer, test pings, and which speakers each adhan was sent to. It's a passcode-protected web app you add to the Home Screen; see SETUP steps 18 and 19.
 - **Prayer times:** [Aladhan](https://aladhan.com/prayer-times-api) `timingsByCity`. The default is Halifax, Canada, ISNA (method 2), standard Asr. This matches Ummah Masjid Halifax's published start times within 0–2 minutes.
 - **DST-safe:** "today" and every schedule are worked out in `America/Halifax` (EventBridge Scheduler time zones).
 - **No secrets in code:** client IDs and secrets live in SSM Parameter Store (SecureString). Tokens are kept in DynamoDB.
@@ -58,7 +58,7 @@ scripts/dry_run.sh                                  # today's 5 schedules, nothi
 
 ## Layout
 
-The data model is drawn in **[docs/ERD.md](docs/ERD.md)**.
+See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for a diagram of the whole system, and **[docs/ERD.md](docs/ERD.md)** for the data model.
 
 | Path | What |
 |---|---|

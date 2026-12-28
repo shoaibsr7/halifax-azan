@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 1260" width="1660" height="1260" role="img" aria-label="Halifax Azan system diagram">
+<style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#182234}.zone{font-size:18px;font-weight:700}
+.t{font-size:15px;font-weight:600;text-anchor:middle}.s{font-size:13px;fill:#46536a;text-anchor:middle}
+.l,.q{font-size:14px;paint-order:stroke;stroke:#fff;stroke-width:4px}.q{fill:#46536a}
+.n{font-size:14px;font-weight:700;fill:#fff;text-anchor:middle}</style>
+<defs><marker id="a1f63c6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f63c6"/></marker><marker id="ab97a00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b97a00"/></marker><marker id="ac43a2b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c43a2b"/></marker><marker id="a7a8597" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a8597"/></marker></defs><rect width="1660" height="1260" fill="#fff"/>
+<rect x="20" y="20" width="780" height="120" rx="16" fill="#eaf6ef" stroke="#2f7a4f" stroke-width="2"/><text x="38" y="48" class="zone" style="fill:#2f7a4f">Internet</text>
+<rect x="20" y="170" width="1050" height="760" rx="16" fill="#eef4fd" stroke="#2c5a99" stroke-width="2"/><text x="450" y="198" class="zone" style="fill:#2c5a99">Your AWS account (us-east-1)</text>
+<rect x="1160" y="20" width="480" height="910" rx="16" fill="#e8f6f9" stroke="#1f7489" stroke-width="2"/><text x="1178" y="48" class="zone" style="fill:#1f7489">Amazon Alexa cloud</text>
+<rect x="20" y="980" width="1620" height="150" rx="16" fill="#fffaee" stroke="#94700f" stroke-width="2"/><text x="38" y="1008" class="zone" style="fill:#94700f">Your home</text>
+<path d="M150,205 L150,122" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M890,384 L890,440 L670,440 L670,470" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M670,440 L430,440 L430,470" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M970,384 L970,470" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M970,620 L970,534" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M700,620 L700,580 L880,580 L880,534" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M340,790 L340,580 L150,580 L150,534" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M480,790 L480,560 L640,560 L640,534" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M1510,790 L1510,735 L670,735 L670,684" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M1605,822 L1624,822 L1624,352 L1605,352" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M670,1030 L670,930" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M770,1062 L1175,1062 L1175,930" fill="none" stroke="#7a8597" stroke-linejoin="round" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#a7a8597)"/>
+<path d="M250,352 L310,352" fill="none" stroke="#1f63c6" stroke-linejoin="round" stroke-width="3" marker-end="url(#a1f63c6)"/>
+<path d="M410,320 L410,122" fill="none" stroke="#1f63c6" stroke-linejoin="round" stroke-width="3" marker-end="url(#a1f63c6)"/>
+<path d="M510,352 L570,352" fill="none" stroke="#1f63c6" stroke-linejoin="round" stroke-width="3" marker-end="url(#a1f63c6)"/>
+<path d="M770,352 L830,352" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M930,320 L930,92 L1190,92" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M1030,352 L1190,352" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M1380,352 L1415,352" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M1510,384 L1510,470" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M1510,534 L1510,652 L1380,652" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M1190,652 L1030,652" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M1240,684 L1240,822 L1030,822" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M830,822 L770,822" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M1330,684 L1330,1030" fill="none" stroke="#b97a00" stroke-linejoin="round" stroke-width="3" marker-end="url(#ab97a00)"/>
+<path d="M150,1030 L150,854" fill="none" stroke="#c43a2b" stroke-linejoin="round" stroke-width="3" marker-end="url(#ac43a2b)"/>
+<path d="M150,790 L150,704" fill="none" stroke="#c43a2b" stroke-linejoin="round" stroke-width="3" marker-end="url(#ac43a2b)"/>
+<path d="M250,822 L310,822" fill="none" stroke="#c43a2b" stroke-linejoin="round" stroke-width="3" marker-end="url(#ac43a2b)"/>
+<path d="M410,790 L410,534" fill="none" stroke="#c43a2b" stroke-linejoin="round" stroke-width="3" marker-end="url(#ac43a2b)"/>
+<path d="M510,822 L540,822 L540,410 L850,410 L850,384" fill="none" stroke="#c43a2b" stroke-linejoin="round" stroke-width="3" marker-end="url(#ac43a2b)"/>
+<rect x="50" y="58" width="200" height="64" rx="9" fill="#ffffff" stroke="#3c8a5c" stroke-width="1.6"/>
+<text x="150.0" y="95.0" class="t">Your email</text>
+<rect x="310" y="58" width="200" height="64" rx="9" fill="#ffffff" stroke="#3c8a5c" stroke-width="1.6"/>
+<text x="410.0" y="86.5" class="t">Aladhan API</text>
+<text x="410.0" y="103.5" class="s">prayer times for Halifax</text>
+<rect x="50" y="205" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="150.0" y="233.5" class="t">AWS Budgets</text>
+<text x="150.0" y="250.5" class="s">emails you near $3 a month</text>
+<rect x="50" y="320" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="150.0" y="348.5" class="t">EventBridge Scheduler</text>
+<text x="150.0" y="365.5" class="s">every night at 00:05</text>
+<rect x="310" y="320" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="410.0" y="348.5" class="t">Scheduler (Lambda)</text>
+<text x="410.0" y="365.5" class="s">plans the day</text>
+<rect x="570" y="320" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="670.0" y="348.5" class="t">EventBridge Scheduler</text>
+<text x="670.0" y="365.5" class="s">5 one-time alarms</text>
+<rect x="830" y="320" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="930.0" y="348.5" class="t">Trigger (Lambda)</text>
+<text x="930.0" y="365.5" class="s">opens and closes sensors</text>
+<rect x="50" y="470" width="200" height="64" rx="9" fill="#dfe8f5" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="150.0" y="498.5" class="t">CloudWatch Logs</text>
+<text x="150.0" y="515.5" class="s">who got each azan, 14 days</text>
+<rect x="310" y="470" width="200" height="64" rx="9" fill="#dfe8f5" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="410.0" y="498.5" class="t">App table (DynamoDB)</text>
+<text x="410.0" y="515.5" class="s">switches, names, history</text>
+<rect x="570" y="470" width="200" height="64" rx="9" fill="#dfe8f5" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="670.0" y="498.5" class="t">Parameter Store (SSM)</text>
+<text x="670.0" y="515.5" class="s">encrypted secrets</text>
+<rect x="830" y="470" width="200" height="64" rx="9" fill="#dfe8f5" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="930.0" y="498.5" class="t">State table (DynamoDB)</text>
+<text x="930.0" y="515.5" class="s">last prayer, sensors, tokens</text>
+<rect x="50" y="640" width="200" height="64" rx="9" fill="#dfe8f5" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="150.0" y="668.5" class="t">S3 bucket</text>
+<text x="150.0" y="685.5" class="s">the app&#x27;s screens</text>
+<rect x="570" y="620" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="670.0" y="648.5" class="t">Smart home (Lambda)</text>
+<text x="670.0" y="665.5" class="s">describes the sensors</text>
+<rect x="830" y="620" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="930.0" y="648.5" class="t">Azan skill (Lambda)</text>
+<text x="930.0" y="665.5" class="s">picks the recording</text>
+<rect x="50" y="790" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="150.0" y="818.5" class="t">CloudFront</text>
+<text x="150.0" y="835.5" class="s">the app&#x27;s web address</text>
+<rect x="310" y="790" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="410.0" y="818.5" class="t">App API (Lambda)</text>
+<text x="410.0" y="835.5" class="s">checks your passcode</text>
+<rect x="570" y="790" width="200" height="64" rx="9" fill="#dfe8f5" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="670.0" y="818.5" class="t">S3 bucket</text>
+<text x="670.0" y="835.5" class="s">azan recordings (MP3)</text>
+<rect x="830" y="790" width="200" height="64" rx="9" fill="#ffffff" stroke="#3f6fb0" stroke-width="1.6"/>
+<text x="930.0" y="818.5" class="t">CloudFront</text>
+<text x="930.0" y="835.5" class="s">the recordings&#x27; address</text>
+<rect x="1190" y="60" width="190" height="64" rx="9" fill="#ffffff" stroke="#2b8ca3" stroke-width="1.6"/>
+<text x="1285.0" y="88.5" class="t">Login with Amazon</text>
+<text x="1285.0" y="105.5" class="s">access tokens</text>
+<rect x="1190" y="320" width="190" height="64" rx="9" fill="#ffffff" stroke="#2b8ca3" stroke-width="1.6"/>
+<text x="1285.0" y="348.5" class="t">Event Gateway</text>
+<text x="1285.0" y="365.5" class="s">receives sensor changes</text>
+<rect x="1415" y="312" width="190" height="80" rx="9" fill="#ffffff" stroke="#2b8ca3" stroke-width="1.6"/>
+<text x="1510.0" y="340.0" class="t">Virtual sensors</text>
+<text x="1510.0" y="357.0" class="s">Azan Trigger, Fajr Trigger,</text>
+<text x="1510.0" y="374.0" class="s">Azan Stop</text>
+<rect x="1415" y="470" width="190" height="64" rx="9" fill="#ffffff" stroke="#2b8ca3" stroke-width="1.6"/>
+<text x="1510.0" y="498.5" class="t">Your routines</text>
+<text x="1510.0" y="515.5" class="s">made in the Alexa app</text>
+<rect x="1190" y="620" width="190" height="64" rx="9" fill="#ffffff" stroke="#2b8ca3" stroke-width="1.6"/>
+<text x="1285.0" y="648.5" class="t">Custom skill</text>
+<text x="1285.0" y="665.5" class="s">“halifax azan”</text>
+<rect x="1415" y="790" width="190" height="64" rx="9" fill="#ffffff" stroke="#2b8ca3" stroke-width="1.6"/>
+<text x="1510.0" y="818.5" class="t">Smart home skill</text>
+<text x="1510.0" y="835.5" class="s">owns the sensors</text>
+<rect x="50" y="1030" width="200" height="72" rx="9" fill="#fff1cf" stroke="#b98a1d" stroke-width="1.6"/>
+<text x="150.0" y="1062.5" class="t">Your iPhone</text>
+<text x="150.0" y="1079.5" class="s">azan app on Home Screen</text>
+<rect x="570" y="1030" width="200" height="72" rx="9" fill="#fff1cf" stroke="#b98a1d" stroke-width="1.6"/>
+<text x="670.0" y="1062.5" class="t">Your Mac</text>
+<text x="670.0" y="1079.5" class="s">deploy and setup scripts</text>
+<rect x="1190" y="1030" width="415" height="72" rx="9" fill="#fff1cf" stroke="#b98a1d" stroke-width="1.6"/>
+<text x="1397.5" y="1054.0" class="t">Your speakers</text>
+<text x="1397.5" y="1071.0" class="s">Echo Dot: Fajr</text>
+<text x="1397.5" y="1088.0" class="s">Sonos Arc and three Era 300s: Dhuhr, Asr, Maghrib, Isha</text>
+<circle cx="280" cy="334" r="13" fill="#1f63c6"/><text x="280" y="339" class="n">1</text>
+<circle cx="410" cy="262" r="13" fill="#1f63c6"/><text x="410" y="267" class="n">2</text>
+<text x="429" y="267" class="l" text-anchor="start">get today&#x27;s times</text>
+<circle cx="540" cy="334" r="13" fill="#1f63c6"/><text x="540" y="339" class="n">3</text>
+<circle cx="800" cy="334" r="13" fill="#b97a00"/><text x="800" y="339" class="n">4</text>
+<circle cx="930" cy="232" r="13" fill="#b97a00"/><text x="930" y="237" class="n">5</text>
+<text x="911" y="237" class="l" text-anchor="end">fresh token</text>
+<circle cx="1112" cy="352" r="13" fill="#b97a00"/><text x="1112" y="357" class="n">6</text>
+<text x="1112" y="330" class="q" text-anchor="middle">sensor</text>
+<circle cx="1510" cy="430" r="13" fill="#b97a00"/><text x="1510" y="435" class="n">7</text>
+<text x="1491" y="435" class="l" text-anchor="end">starts</text>
+<circle cx="1510" cy="580" r="13" fill="#b97a00"/><text x="1510" y="585" class="n">8</text>
+<text x="1491" y="585" class="l" text-anchor="end">“play azan”</text>
+<circle cx="1112" cy="652" r="13" fill="#b97a00"/><text x="1112" y="657" class="n">9</text>
+<text x="1112" y="630" class="q" text-anchor="middle">which one?</text>
+<circle cx="1112" cy="822" r="13" fill="#b97a00"/><text x="1112" y="827" class="n">10</text>
+<text x="1112" y="800" class="q" text-anchor="middle">fetch MP3</text>
+<circle cx="1330" cy="880" r="13" fill="#b97a00"/><text x="1330" y="885" class="n">11</text>
+<text x="1349" y="885" class="l" text-anchor="start">azan plays</text>
+<circle cx="150" cy="906" r="13" fill="#c43a2b"/><text x="150" y="911" class="n">A</text>
+<text x="169" y="911" class="l" text-anchor="start">open the app</text>
+<circle cx="280" cy="804" r="13" fill="#c43a2b"/><text x="280" y="809" class="n">B</text>
+<circle cx="410" cy="700" r="13" fill="#c43a2b"/><text x="410" y="705" class="n">C</text>
+<text x="391" y="705" class="l" text-anchor="end">status</text>
+<circle cx="540" cy="600" r="13" fill="#c43a2b"/><text x="540" y="605" class="n">D</text>
+<text x="560" y="605" class="q" text-anchor="start">ping, Stop</text>
+<text x="682" y="962" class="q" text-anchor="start">deploys</text>
+<text x="930" y="1054" class="q" text-anchor="start">publishes the skills</text>
+<text x="690" y="728" class="q" text-anchor="start">finds the sensors</text>
+<path d="M40,1178 h44" stroke="#1f63c6" stroke-width="4"/><text x="94" y="1183" class="l">1–3  Every night: look up times, set alarms</text>
+<path d="M460,1178 h44" stroke="#b97a00" stroke-width="4"/><text x="514" y="1183" class="l">4–11  At each prayer: alarm to sound</text>
+<path d="M880,1178 h44" stroke="#c43a2b" stroke-width="4"/><text x="934" y="1183" class="l">A–D  When you use the phone app</text>
+<path d="M1300,1178 h44" stroke="#7a8597" stroke-width="4" stroke-dasharray="5 5"/><text x="1354" y="1183" class="l">Dotted: setup, storage and support</text>
+<text x="40" y="1222" class="s" style="text-anchor:start">Stop in the app follows D, 5, 6 and 7 using the Azan Stop sensor; its routine then tells the speakers to stop.</text>
+</svg>

@@ -383,15 +383,17 @@ Good to know:
 While an azan is playing, the app shows a large **Stop the azan** button. Amazon gives no direct way to cancel audio that is already playing, so the button opens a third sensor, **Azan Stop**, and a routine on each speaker does the stopping. **Without these routines the button can't stop a speaker that is already playing.**
 
 1. If **Azan Stop** isn't in the Alexa app under **Devices**, run `scripts/sync_devices.sh` and reopen the app.
-2. Make **one** routine first, for the speaker nearest you:
-    - **Name:** e.g. `Stop Sonos Arc`
+2. **Try one routine for every speaker first:**
+    - **Name:** `Stop Azan`
     - **When:** Smart Home → **Azan Stop** → **Opens**
+    - **Alexa will:** **Device Settings → Stop Audio** → **All Devices** (if it asks)
+3. Play the real azan with `.venv/bin/python scripts/test_now.py --real-azan`, open the phone app and tap **Stop the azan**. Note which speakers go quiet.
+4. **For any speaker that keeps playing** (some people report that Stop Audio doesn't work on Sonos), add a routine of its own:
+    - **When:** **Azan Stop** → **Opens**
     - **Alexa will:** **Custom** → `ask halifax azan to stop`
-    - **Hear Alexa from:** that speaker
-3. Play the real azan with `.venv/bin/python scripts/test_now.py --real-azan`, open the phone app and tap **Stop the azan**.
-4. If that speaker goes quiet, make the same routine for every other speaker, including the Fajr one.
+    - **Hear Alexa from:** that speaker. A Custom action runs on one speaker only, so make one routine per speaker.
 
-> ✅ **It worked if** the speaker goes quiet within a few seconds of tapping the button. If it keeps playing, edit the routine: replace the Custom action with **Device Settings → Stop Audio**, or with **Volume → 0**, and test again. With volume 0, every azan routine must set its own volume first (step 14), or the next azan will be silent.
+> ✅ **It worked if** every speaker goes quiet within a few seconds of tapping the button. If one ignores both, use **Volume → 0** for it instead. Its azan routine must then set its own volume first (step 14), or the next azan will be silent. Test the Fajr speaker too: `.venv/bin/python scripts/test_now.py --prayer fajr --real-azan`.
 
 Stop affects only the azan playing now; the next prayer plays as usual. If you tap it before a speaker has started, that speaker stays silent.
 
